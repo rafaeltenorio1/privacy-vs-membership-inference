@@ -1,0 +1,24 @@
+# Perfil "fumaça": testa o pipeline de ponta a ponta em poucos minutos.
+# Os números daqui NÃO vão para o artigo.
+profile: quick
+output_dir: results/quick        # results/quick/raw/... (fora do Git)
+checkpoint_dir: checkpoints/quick
+threads: 6
+split_seed: 0
+n_models: 4                      # K
+epsilons: [inf, 4]
+delta: 1.0e-5
+
+datasets:
+  purchase100:
+    pool_size: 4000
+    test_size: 2000
+    arch: mlp
+    nondp: {optimizer: adam, lr: 0.001, batch_size: 128, epochs: 20}
+    dp:    {optimizer: sgd, lr: 1.0, momentum: 0.9, batch_size: 256, epochs: 20, max_grad_norm: 1.0}
+  cifar10:
+    pool_size: 4000
+    test_size: 2000
+    arch: linear
+    nondp: {optimizer: adam, lr: 0.001, batch_size: 128, epochs: 20}
+    dp:    {optimizer: sgd, lr: 4.0, momentum: 0.9, batch_size: 1024, epochs: 20, max_grad_norm: 0.1}

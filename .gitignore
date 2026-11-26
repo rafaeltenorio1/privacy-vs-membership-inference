@@ -16,6 +16,8 @@ credentials*
 data/
 checkpoints/
 results/raw/
+results/*/raw/
+results/tuning/
 *.pt
 *.pth
 *.npy
@@ -27,3 +29,6 @@ __pycache__/
 *.pyc
 .ipynb_checkpoints/
 .pytest_cache/
+
+# Logs de execução
+logs/

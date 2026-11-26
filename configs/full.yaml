@@ -1,0 +1,31 @@
+# Perfil do artigo. Hiperparâmetros de DP calibrados com scripts/tune_dp.py em ε = 4
+# (ver docs/decisoes.md) e mantidos fixos para todos os outros ε.
+profile: full
+output_dir: results
+checkpoint_dir: checkpoints
+threads: 6                       # 6 threads por processo: dá para rodar 2 processos em paralelo
+split_seed: 0
+n_models: 16                     # K: cada modelo é alvo uma vez; os outros 15 são shadow models
+epsilons: [inf, 50, 10, 8, 4, 2, 1, 0.5]
+delta: 1.0e-5                    # < 1/N (N = 20 000 ou 25 000 membros por modelo)
+
+datasets:
+  purchase100:
+    pool_size: 40000             # 20 000 membros + 20 000 não membros por modelo
+    test_size: 10000
+    arch: mlp
+    nondp: {optimizer: adam, lr: 0.001, batch_size: 128, epochs: 30}
+    dp:    {optimizer: sgd, lr: 0.3, momentum: 0.0, batch_size: 512, epochs: 30, max_grad_norm: 1.0}
+  cifar10:
+    pool_size: 50000             # todo o treino oficial; 25 000 membros por modelo
+    test_size: 10000             # todo o teste oficial
+    arch: linear
+    nondp: {optimizer: adam, lr: 0.001, batch_size: 128, epochs: 30}
+    dp:    {optimizer: sgd, lr: 4.0, momentum: 0.9, batch_size: 4096, epochs: 30, max_grad_norm: 0.1}
+
+# Grade da calibração leve de DP (scripts/tune_dp.py), feita só no ε abaixo.
+tuning:
+  eps: 4
+  grids:
+    purchase100: {lr: [0.1, 0.3, 1.0, 3.0], max_grad_norm: [1.0, 4.0]}
+    cifar10:     {lr: [1.0, 2.0, 4.0, 8.0], max_grad_norm: [0.1, 1.0]}
