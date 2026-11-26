@@ -1,0 +1,44 @@
+[project]
+name = "privacy-vs-membership-inference"
+version = "0.1.0"
+description = "Does DP-SGD protect against membership inference attacks? An empirical study of the privacy-utility trade-off."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "matplotlib>=3.11.2",
+    "numpy>=2.5.5",
+    "opacus>=1.6.0",
+    "pandas>=3.1.1",
+    "pyyaml>=6.0.4",
+    "scikit-learn>=1.9.1",
+    "scipy>=1.18.1",
+    "torch>=2.15.0",
+    "torchvision>=0.29.2",
+    "tqdm>=4.70.1",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.1,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+# O código fica em ./src e é importado como `src` (ex.: `from src.data import ...`).
+module-name = "src"
+module-root = ""
+
+# PyTorch apenas para CPU (a máquina não tem GPU; evita baixar as bibliotecas CUDA).
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+torchvision = { index = "pytorch-cpu" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

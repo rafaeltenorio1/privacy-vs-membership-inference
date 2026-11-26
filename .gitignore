@@ -1,0 +1,29 @@
+# Arquivos de assistente de IA (ficam só na máquina local)
+CLAUDE.md
+.claude/
+AI_USAGE.md
+REPORT.md
+
+# Dados sensíveis e segredos
+.env
+.env.*
+*.pem
+*.key
+secrets/
+credentials*
+
+# Dados e artefatos pesados (são regenerados pelos scripts)
+data/
+checkpoints/
+results/raw/
+*.pt
+*.pth
+*.npy
+*.npz
+
+# Python / ambiente
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.pytest_cache/
