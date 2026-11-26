@@ -9,6 +9,11 @@ Cada modelo treinado é salvo em disco; rodar o comando de novo pula o que já e
 interromper (Ctrl+C) e retomar depois. Para não pesar no computador, rode com prioridade baixa:
 
     nice -n 19 uv run scripts/run_all.py --config configs/full.yaml
+
+Para ver ou encerrar qualquer processo do experimento que tenha ficado rodando:
+
+    bash scripts/stop_all.sh --list
+    bash scripts/stop_all.sh
 """
 
 from __future__ import annotations
