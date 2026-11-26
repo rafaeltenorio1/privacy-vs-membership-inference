@@ -56,3 +56,25 @@ Cada entrada: **o que** foi decidido, **por quê** e **alternativas** considerad
   ~300 amostras/s, ou seja, bem mais cara. Ponto de partida: classificador **linear**, como no artigo de Tramèr & Boneh.
 - Memória: as features de 60 mil imagens ocupam ~3,7 GB em float32; guardar em **float16** (~1,9 GB)
   por causa dos 9,4 GB de RAM.
+
+## 2026-11-26 — Repetições = modelos-alvo dentro dos K modelos (decidido pelo autor)
+
+- **O quê:** para cada (dataset, ε) treinamos **K = 16 modelos uma única vez**, cada um com sua própria
+  seed e sua própria metade aleatória do pool. Na avaliação, **cada modelo faz o papel de alvo** e os
+  outros 15 fazem o papel de shadow models. As métricas são reportadas como **média ± desvio padrão entre
+  os modelos-alvo** (no mínimo 3; por padrão, todos os 16).
+- **Por quê:** é o protocolo de Carlini et al. (2022). Como os K modelos já diferem na seed de
+  inicialização, no ruído do DP-SGD e no subconjunto de treino, eles já são repetições independentes do
+  experimento. Treinar 3 conjuntos de 16 modelos triplicaria o custo (~17 h → ~5–6 h de CPU) sem trazer
+  um tipo novo de variação.
+- **Alternativas:** 3 seeds × K=16 (plano original, ~17 h); K=8 (~3 h, LiRA online mais fraco); GPU na
+  nuvem.
+
+## 2026-11-26 — Normalização das features ScatterNet antes do treino
+
+- **O quê:** normalizar as features de cada imagem por grupos de canais (como uma GroupNorm **sem
+  parâmetros**) uma única vez, na extração, e treinar com DP só uma camada linear.
+- **Por quê:** essa normalização usa só a própria imagem (não depende de outros dados), então não gasta
+  privacidade. Tirar os parâmetros da GroupNorm do treino deixa o DP-SGD ~2,5× mais rápido
+  (~2 000 → ~5 000 amostras/s com 6 threads).
+- **Alternativas:** GroupNorm com parâmetros aprendidos (como em Tramèr & Boneh, 2021), mais lenta.
