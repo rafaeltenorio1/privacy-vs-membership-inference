@@ -1,5 +1,5 @@
-# Perfil do artigo. Hiperparâmetros de DP calibrados com scripts/tune_dp.py em ε = 4
-# (ver docs/decisoes.md) e mantidos fixos para todos os outros ε.
+# Perfil do artigo. Hiperparâmetros calibrados com scripts/tune_dp.py (ver docs/decisoes.md):
+# os de DP em ε = 4 (mantidos para todos os outros ε) e os da linha de base sem DP com --nondp.
 profile: full
 output_dir: results
 checkpoint_dir: checkpoints
@@ -14,14 +14,14 @@ datasets:
     pool_size: 40000             # 20 000 membros + 20 000 não membros por modelo
     test_size: 10000
     arch: mlp
-    nondp: {optimizer: adam, lr: 0.001, batch_size: 128, epochs: 30}
+    nondp: {optimizer: adam, lr: 0.001, weight_decay: 0.0001, batch_size: 128, epochs: 30}
     dp:    {optimizer: sgd, lr: 1.0, momentum: 0.0, batch_size: 512, epochs: 30, max_grad_norm: 1.0}
   cifar10:
     pool_size: 50000             # todo o treino oficial; 25 000 membros por modelo
     test_size: 10000             # todo o teste oficial
     arch: linear
-    nondp: {optimizer: adam, lr: 0.001, batch_size: 128, epochs: 30}
-    dp:    {optimizer: sgd, lr: 4.0, momentum: 0.9, batch_size: 4096, epochs: 30, max_grad_norm: 0.1}
+    nondp: {optimizer: adam, lr: 0.0001, weight_decay: 0.001, batch_size: 128, epochs: 10}
+    dp:    {optimizer: sgd, lr: 2.0, momentum: 0.9, batch_size: 4096, epochs: 30, max_grad_norm: 0.1}
 
 # Grade da calibração leve de DP (scripts/tune_dp.py), feita só no ε abaixo.
 tuning:
@@ -29,3 +29,7 @@ tuning:
   grids:
     purchase100: {lr: [0.1, 0.3, 1.0, 3.0], max_grad_norm: [1.0, 4.0]}
     cifar10:     {lr: [1.0, 2.0, 4.0, 8.0], max_grad_norm: [0.1, 1.0]}
+  # Linha de base sem DP (scripts/tune_dp.py --nondp): ajuste como um praticante faria.
+  nondp_grids:
+    purchase100: {lr: [0.0001, 0.001], weight_decay: [0.0, 0.0001], epochs: [10, 30]}
+    cifar10:     {lr: [0.0001, 0.001], weight_decay: [0.0, 0.0001, 0.001], epochs: [10, 30]}
