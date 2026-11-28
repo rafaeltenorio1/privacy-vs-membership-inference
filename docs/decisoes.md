@@ -78,3 +78,53 @@ Cada entrada: **o que** foi decidido, **por quê** e **alternativas** considerad
   privacidade. Tirar os parâmetros da GroupNorm do treino deixa o DP-SGD ~2,5× mais rápido
   (~2 000 → ~5 000 amostras/s com 6 threads).
 - **Alternativas:** GroupNorm com parâmetros aprendidos (como em Tramèr & Boneh, 2021), mais lenta.
+
+## 2026-11-28 — Hiperparâmetros de DP-SGD do Purchase-100
+
+- **O quê:** SGD sem momentum, **lr = 1,0**, **C = 1,0**, lote esperado de 512 (amostragem de Poisson),
+  30 épocas. Escolhidos por `scripts/tune_dp.py` em ε = 4 (tabela em `results/tables/tuning_purchase100.csv`),
+  usando como validação a acurácia nos não membros do modelo 0 (nem o teste nem os ataques foram olhados).
+- **Resultado da grade:** o que importa é o produto lr × C (o tamanho efetivo do passo). Com lr × C ≈ 1 o
+  modelo aprende (53% de acurácia de validação); com lr × C ≥ 3 o treino diverge (≤ 13%); com lr × C ≤ 0,3
+  aprende devagar demais em 30 épocas.
+- **Limitação:** a calibração usa dados do pool, que são privados; em rigor ela também gastaria
+  privacidade (Papernot & Steinke, 2022). Como é feita uma única vez, num único ε, e escolhe só 2 números,
+  tratamos esse custo como desprezível, que é a prática comum na literatura.
+
+## 2026-11-28 — Shadow models sobrepostos aos dados da vítima (protocolo do LiRA)
+
+- **O quê:** os shadow models são os outros K-1 modelos, treinados em metades aleatórias **do mesmo pool**
+  da vítima. Logo, os dados do atacante **não são disjuntos** dos dados de treino da vítima, e o LiRA
+  online usa shadow models que treinaram com o próprio exemplo consultado.
+- **Por quê:** é o protocolo de Carlini et al. (2022) pedido para o LiRA, e o LiRA online exige modelos
+  IN para cada exemplo. Isso descreve um atacante **mais forte** que o do cenário "dados disjuntos":
+  ele pode treinar modelos com os registros candidatos (que ele tem em mãos, já que quer testá-los).
+  Para avaliar uma **defesa**, é a escolha conservadora: se a DP resiste a esse atacante, resiste a um
+  mais fraco.
+- **Consequência para o artigo:** o modelo de ameaça (`docs/threat_model.md`) descreve as duas premissas.
+  Os ataques mais simples (loss, confiança, entropia, Shokri) e o LiRA offline precisam apenas de modelos
+  que **não** viram o exemplo, mais perto do cenário original.
+
+## 2026-11-28 — Simplificações no ataque de Shokri et al.
+
+- **O quê:** classificador de ataque por classe = regressão logística sobre o vetor de log-probabilidades
+  (em vez de uma rede neural), alimentado por 4 shadow models.
+- **Por quê:** custo. São 100 classes × 16 alvos × 8 ε no Purchase; uma rede por classe seria cara na CPU.
+  O ataque de Shokri serve aqui de referência histórica; os ataques principais são o LiRA e o de Song & Mittal.
+
+## 2026-11-28 — Como os limiares são escolhidos e como o ε empírico é calculado
+
+- **Limiares:** para cada alvo k, o ataque é aplicado a um shadow model (o primeiro dos outros), como se
+  ele fosse o alvo, usando os demais como shadows. Nele escolhemos (a) o limiar de maior acurácia
+  balanceada e (b) o limiar de maior ε empírico. Os dois são aplicados ao alvo. Os membros do alvo nunca
+  são usados para escolher nada.
+- **ε empírico:** ε_emp = max(ln((TPR_inf − δ)/FPR_sup), ln((TNR_inf − δ)/FNR_sup)), com TPR_inf, FPR_sup, etc.
+  dados por intervalos de Clopper–Pearson de 95%. Escolher o limiar em outro modelo evita inflar o ε
+  ao testar milhares de limiares nos mesmos dados.
+- **Ressalva estatística:** os ~N exemplos avaliados vêm de **um único treino** do alvo, não de N treinos
+  independentes como numa auditoria clássica (Jagielski et al., 2020). Steinke, Nasr & Jagielski (2023,
+  *Privacy Auditing with One (1) Training Run*) mostram que, com inclusão aleatória e independente dos
+  exemplos (é o nosso caso: para um modelo fixo, cada exemplo entra com probabilidade 1/2,
+  independentemente), auditar com uma execução é válido, mas o limite deles é mais conservador que o
+  Clopper–Pearson simples. Por isso tratamos nosso ε_emp como uma **estimativa** do limite inferior, e não
+  como uma prova formal. De qualquer forma, ε_emp > ε teórico indicaria um bug.
