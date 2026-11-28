@@ -61,6 +61,15 @@ def _format_eps_axis(ax, eps_values) -> None:
     ax.set_xlabel("privacy budget ε (log scale)")
 
 
+def _plot_series(ax, x, y, yerr, label, color, marker) -> None:
+    """Linha ligando os ε finitos; ε = ∞ aparece como ponto isolado (não há continuidade até ele)."""
+    x, y, yerr = np.asarray(x), np.asarray(y), np.asarray(yerr)
+    fin = x < INF_X
+    ax.errorbar(x[fin], y[fin], yerr=yerr[fin], label=label, color=color, marker=marker, capsize=2)
+    if (~fin).any():
+        ax.errorbar(x[~fin], y[~fin], yerr=yerr[~fin], color=color, marker=marker, capsize=2, linestyle="none")
+
+
 def _save(fig, out: Path) -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out.with_suffix(".pdf"))
@@ -78,8 +87,7 @@ def plot_privacy_utility(summary: pd.DataFrame, dataset: str, out_dir: Path) -> 
     fig, ax = plt.subplots(figsize=(3.4, 2.5))
     for col, label, color, marker in [("train_acc", "train (members)", "#257de0", "o"),
                                       ("test_acc", "test", "#f47230", "s")]:
-        ax.errorbar(d["_x"], d[f"{col}_mean"], yerr=d[f"{col}_std"], label=label, color=color,
-                    marker=marker, capsize=2)
+        _plot_series(ax, d["_x"], d[f"{col}_mean"], d[f"{col}_std"], label, color, marker)
     _format_eps_axis(ax, d["epsilon"])
     ax.set_ylabel("accuracy")
     ax.set_ylim(0, 1.02)
@@ -90,7 +98,7 @@ def plot_privacy_utility(summary: pd.DataFrame, dataset: str, out_dir: Path) -> 
 
 def plot_attacks_vs_eps(summary: pd.DataFrame, dataset: str, out_dir: Path) -> None:
     d = summary[summary.dataset == dataset]
-    fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.7))
+    fig, axes = plt.subplots(1, 2, figsize=(7.0, 3.3), layout="constrained")
     panels = [("auc", "attack AUC", 0.5, "random guess"),
               ("tpr_at_01fpr", "TPR at 0.1% FPR", 0.001, "random guess (TPR = FPR)")]
     for ax, (metric, ylabel, chance, chance_label) in zip(axes, panels):
@@ -98,8 +106,7 @@ def plot_attacks_vs_eps(summary: pd.DataFrame, dataset: str, out_dir: Path) -> N
             a = _sorted_eps(d[d.attack == attack])
             if a.empty:
                 continue
-            ax.errorbar(a["_x"], a[f"{metric}_mean"], yerr=a[f"{metric}_std"], label=label,
-                        color=color, marker=marker, capsize=2)
+            _plot_series(ax, a["_x"], a[f"{metric}_mean"], a[f"{metric}_std"], label, color, marker)
         ax.axhline(chance, color=INK_2, linestyle=":", linewidth=1, label=chance_label)
         _format_eps_axis(ax, d["epsilon"].unique())
         ax.set_ylabel(ylabel)
@@ -107,7 +114,7 @@ def plot_attacks_vs_eps(summary: pd.DataFrame, dataset: str, out_dir: Path) -> N
             ax.set_yscale("log")
     axes[0].set_title(f"{DATASET_NAME.get(dataset, dataset)}: attack success vs. ε")
     handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="lower center", ncol=4, frameon=False, bbox_to_anchor=(0.5, -0.12))
+    fig.legend(handles, labels, loc="outside lower center", ncol=4, frameon=False)
     _save(fig, out_dir / f"attacks_vs_eps_{dataset}")
 
 
@@ -169,7 +176,7 @@ def summary_table(summary: pd.DataFrame, dataset: str, out_dir: Path) -> pd.Data
         r"\begin{tabular}{l" + "r" * (4 + len(main)) + "}",
         r"\hline",
         r"$\varepsilon$ & train acc. & test acc. & gap & spent $\varepsilon$ & "
-        + " & ".join(ATTACK_STYLE[a][0] for a in main) + r" \\",
+        + " & ".join(ATTACK_STYLE[a][0].replace("&", r"\&") for a in main) + r" \\",
         r"\hline",
     ]
     for _, r in table.iterrows():
