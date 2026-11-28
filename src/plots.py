@@ -1,0 +1,196 @@
+"""Figuras e tabela-resumo do artigo, geradas só a partir de ``<output_dir>/tables`` e ``raw/*/roc.npz``.
+
+Figuras (PDF vetorial para o LaTeX + PNG), com textos em inglês:
+
+1. ``privacy_utility_<dataset>``: acurácia de treino e de teste × ε.
+2. ``attacks_vs_eps_<dataset>``: AUC e TPR @ 0,1% FPR de cada ataque × ε.
+3. ``lira_roc_<dataset>``: curva ROC log-log do LiRA online para ε = ∞, 8 e 1.
+4. ``eps_empirical_vs_theoretical``: ε empírico (melhor ataque) × ε teórico.
+5. ``summary_<dataset>.csv`` / ``.tex``: tabela-resumo por dataset.
+
+Escolhas visuais: cada ataque tem sempre a mesma cor **e** o mesmo marcador (a cor nunca é o único
+canal); um eixo y por painel; ε = ∞ (sem DP) aparece numa posição à direita, separada do eixo log.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+
+# Paleta categórica (ordem fixa, validada para daltonismo) e um marcador por ataque.
+ATTACK_STYLE = {
+    "loss":         ("Loss threshold (Yeom)",          "#257de0", "o"),
+    "confidence":   ("Confidence (Song & Mittal)",     "#f47230", "s"),
+    "mentr":        ("Modified entropy (Song & Mittal)", "#00b894", "^"),
+    "shokri":       ("Shadow models (Shokri)",         "#f2a600", "D"),
+    "lira_offline": ("LiRA offline",                   "#ee7fac", "v"),
+    "lira_online":  ("LiRA online",                    "#008a17", "P"),
+}
+DATASET_NAME = {"purchase100": "Purchase-100", "cifar10": "CIFAR-10"}
+# Rampa sequencial (uma cor, escura → clara) para valores ordenados de ε.
+BLUE_RAMP = ["#0e3d7e", "#2370cd", "#6aabf1", "#b6d5f8"]
+INK, INK_2, GRID = "#1f1f1f", "#6b6b6b", "#e6e6e6"
+INF_X = 200.0  # posição de ε = ∞ no eixo log
+
+plt.rcParams.update({
+    "font.size": 9, "axes.titlesize": 9, "axes.labelsize": 9, "legend.fontsize": 7.5,
+    "axes.edgecolor": INK_2, "axes.labelcolor": INK, "xtick.color": INK_2, "ytick.color": INK_2,
+    "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.6,
+    "axes.spines.top": False, "axes.spines.right": False,
+    "lines.linewidth": 1.5, "lines.markersize": 5, "savefig.bbox": "tight", "pdf.fonttype": 42,
+})
+
+
+def _eps_x(eps_col: pd.Series) -> np.ndarray:
+    return np.array([INF_X if e == "inf" else float(e) for e in eps_col])
+
+
+def _format_eps_axis(ax, eps_values) -> None:
+    ax.set_xscale("log")
+    finite = sorted(float(e) for e in eps_values if e != "inf")
+    ticks = finite + ([INF_X] if "inf" in list(eps_values) else [])
+    ax.set_xticks(ticks)
+    ax.set_xticklabels([f"{t:g}" for t in finite] + (["∞\n(no DP)"] if INF_X in ticks else []))
+    ax.minorticks_off()
+    ax.set_xlabel("privacy budget ε (log scale)")
+
+
+def _save(fig, out: Path) -> None:
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out.with_suffix(".pdf"))
+    fig.savefig(out.with_suffix(".png"), dpi=200)
+    plt.close(fig)
+
+
+def _sorted_eps(df: pd.DataFrame) -> pd.DataFrame:
+    return df.assign(_x=_eps_x(df["epsilon"])).sort_values("_x")
+
+
+# ---------------------------------------------------------------------------------------------------
+def plot_privacy_utility(summary: pd.DataFrame, dataset: str, out_dir: Path) -> None:
+    d = _sorted_eps(summary[(summary.dataset == dataset) & (summary.attack == "loss")])
+    fig, ax = plt.subplots(figsize=(3.4, 2.5))
+    for col, label, color, marker in [("train_acc", "train (members)", "#257de0", "o"),
+                                      ("test_acc", "test", "#f47230", "s")]:
+        ax.errorbar(d["_x"], d[f"{col}_mean"], yerr=d[f"{col}_std"], label=label, color=color,
+                    marker=marker, capsize=2)
+    _format_eps_axis(ax, d["epsilon"])
+    ax.set_ylabel("accuracy")
+    ax.set_ylim(0, 1.02)
+    ax.set_title(f"{DATASET_NAME.get(dataset, dataset)}: privacy–utility trade-off")
+    ax.legend(frameon=False, loc="lower right")
+    _save(fig, out_dir / f"privacy_utility_{dataset}")
+
+
+def plot_attacks_vs_eps(summary: pd.DataFrame, dataset: str, out_dir: Path) -> None:
+    d = summary[summary.dataset == dataset]
+    fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.7))
+    panels = [("auc", "attack AUC", 0.5, "random guess"),
+              ("tpr_at_01fpr", "TPR at 0.1% FPR", 0.001, "random guess (TPR = FPR)")]
+    for ax, (metric, ylabel, chance, chance_label) in zip(axes, panels):
+        for attack, (label, color, marker) in ATTACK_STYLE.items():
+            a = _sorted_eps(d[d.attack == attack])
+            if a.empty:
+                continue
+            ax.errorbar(a["_x"], a[f"{metric}_mean"], yerr=a[f"{metric}_std"], label=label,
+                        color=color, marker=marker, capsize=2)
+        ax.axhline(chance, color=INK_2, linestyle=":", linewidth=1, label=chance_label)
+        _format_eps_axis(ax, d["epsilon"].unique())
+        ax.set_ylabel(ylabel)
+        if metric == "tpr_at_01fpr":
+            ax.set_yscale("log")
+    axes[0].set_title(f"{DATASET_NAME.get(dataset, dataset)}: attack success vs. ε")
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower center", ncol=4, frameon=False, bbox_to_anchor=(0.5, -0.12))
+    _save(fig, out_dir / f"attacks_vs_eps_{dataset}")
+
+
+def plot_lira_roc(raw_root: Path, dataset: str, out_dir: Path, eps_list=("inf", "8", "1")) -> None:
+    fig, ax = plt.subplots(figsize=(3.4, 3.0))
+    for color, eps in zip(BLUE_RAMP, eps_list):
+        f = raw_root / dataset / f"eps_{eps}" / "roc.npz"
+        if not f.exists():
+            continue
+        roc = np.load(f)
+        label = "ε = ∞ (no DP)" if eps == "inf" else f"ε = {eps}"
+        ax.plot(roc["fpr"], roc["lira_online"].mean(axis=0), color=color, label=label)
+    grid = np.logspace(-5, 0, 50)
+    ax.plot(grid, grid, color=INK_2, linestyle=":", linewidth=1, label="random guess")
+    ax.set_xscale("log"), ax.set_yscale("log")
+    ax.set_xlim(1e-4, 1), ax.set_ylim(1e-4, 1)
+    ax.set_xlabel("false positive rate"), ax.set_ylabel("true positive rate")
+    ax.set_title(f"{DATASET_NAME.get(dataset, dataset)}: LiRA (online) ROC")
+    ax.legend(frameon=False, loc="lower right")
+    _save(fig, out_dir / f"lira_roc_{dataset}")
+
+
+def plot_eps_empirical(summary: pd.DataFrame, out_dir: Path) -> None:
+    d = summary[summary.epsilon != "inf"].copy()
+    d["eps_theory"] = d["epsilon"].astype(float)
+    fig, ax = plt.subplots(figsize=(3.4, 2.8))
+    for (dataset, color, marker) in [("purchase100", "#257de0", "o"), ("cifar10", "#f47230", "s")]:
+        dd = d[d.dataset == dataset]
+        if dd.empty:
+            continue
+        best = dd.loc[dd.groupby("epsilon")["eps_empirical_mean"].idxmax()].sort_values("eps_theory")
+        ax.errorbar(best["eps_theory"], best["eps_empirical_mean"], yerr=best["eps_empirical_std"],
+                    color=color, marker=marker, capsize=2, label=f"{DATASET_NAME[dataset]} (best attack)")
+    lim = [0.3, max(60.0, d["eps_theory"].max() * 1.2)]
+    ax.plot(lim, lim, color=INK_2, linestyle=":", linewidth=1, label="empirical = theoretical")
+    ax.set_xscale("log")
+    ax.set_xlim(*lim)
+    ax.set_xlabel("theoretical ε (DP-SGD accountant)")
+    ax.set_ylabel("empirical ε (95% lower bound)")
+    ax.set_title("Theoretical vs. empirical privacy")
+    ax.legend(frameon=False, loc="upper left")
+    _save(fig, out_dir / "eps_empirical_vs_theoretical")
+
+
+def summary_table(summary: pd.DataFrame, dataset: str, out_dir: Path) -> pd.DataFrame:
+    """Uma linha por ε: acurácias, lacuna e, para cada ataque, AUC e TPR a 1% e 0,1% de FPR."""
+    d = _sorted_eps(summary[summary.dataset == dataset])
+    base = d[d.attack == "loss"][["epsilon", "epsilon_spent_mean", "train_acc_mean", "test_acc_mean", "gap_mean"]]
+    table = base.rename(columns=lambda c: c.removesuffix("_mean")).reset_index(drop=True)
+    for attack in ATTACK_STYLE:
+        a = d[d.attack == attack].reset_index(drop=True)
+        for m in ["auc", "tpr_at_1fpr", "tpr_at_01fpr"]:
+            table[f"{attack}_{m}"] = a[f"{m}_mean"]
+    table.to_csv(out_dir / f"summary_{dataset}.csv", index=False, float_format="%.4f")
+
+    # Versão LaTeX compacta: AUC / TPR@0,1% dos ataques principais.
+    main = ["loss", "mentr", "lira_offline", "lira_online"]
+    lines = [
+        r"\begin{tabular}{l" + "r" * (4 + len(main)) + "}",
+        r"\hline",
+        r"$\varepsilon$ & train acc. & test acc. & gap & spent $\varepsilon$ & "
+        + " & ".join(ATTACK_STYLE[a][0] for a in main) + r" \\",
+        r"\hline",
+    ]
+    for _, r in table.iterrows():
+        eps = r"$\infty$" if r["epsilon"] == "inf" else r["epsilon"]
+        spent = "--" if pd.isna(r["epsilon_spent"]) else f"{r['epsilon_spent']:.2f}"
+        cells = [f"{r[f'{a}_auc']:.3f} / {100 * r[f'{a}_tpr_at_01fpr']:.2f}\\%" for a in main]
+        lines.append(f"{eps} & {r['train_acc']:.3f} & {r['test_acc']:.3f} & {r['gap']:.3f} & {spent} & "
+                     + " & ".join(cells) + r" \\")
+    lines += [r"\hline", r"\end{tabular}"]
+    (out_dir / f"summary_{dataset}.tex").write_text("\n".join(lines) + "\n")
+    return table
+
+
+def make_all(root: Path) -> None:
+    """Gera todas as figuras e tabelas a partir de ``root/tables/summary.csv``."""
+    summary = pd.read_csv(root / "tables" / "summary.csv", dtype={"epsilon": str})
+    fig_dir, tab_dir = root / "figures", root / "tables"
+    for dataset in summary.dataset.unique():
+        plot_privacy_utility(summary, dataset, fig_dir)
+        plot_attacks_vs_eps(summary, dataset, fig_dir)
+        plot_lira_roc(root / "raw", dataset, fig_dir)
+        summary_table(summary, dataset, tab_dir)
+    plot_eps_empirical(summary, fig_dir)
+    print(f"Figuras salvas em {fig_dir}/")

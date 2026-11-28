@@ -28,6 +28,7 @@ import yaml
 
 from src.data import prepare_dataset
 from src.evaluate import evaluate_eps
+from src.plots import make_all
 from src.train import eps_tag, parse_eps, train_one
 
 
@@ -104,6 +105,8 @@ def main() -> None:
             print(mean.round(4).to_string())
 
     summarize(root, cfg)
+    if (root / "tables" / "summary.csv").exists():
+        make_all(root)
 
 
 if __name__ == "__main__":
