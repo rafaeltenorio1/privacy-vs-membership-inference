@@ -128,3 +128,31 @@ Cada entrada: **o que** foi decidido, **por quê** e **alternativas** considerad
   independentemente), auditar com uma execução é válido, mas o limite deles é mais conservador que o
   Clopper–Pearson simples. Por isso tratamos nosso ε_emp como uma **estimativa** do limite inferior, e não
   como uma prova formal. De qualquer forma, ε_emp > ε teórico indicaria um bug.
+
+## 2026-11-28 — Hiperparâmetros de DP-SGD do CIFAR-10 (ScatterNet + linear)
+
+- **O quê:** SGD com momentum 0,9, **lr = 2,0**, **C = 0,1**, lote esperado de 4 096, 30 épocas. Escolhidos
+  por `scripts/tune_dp.py` em ε = 4 (tabela em `results/tables/tuning_cifar10.csv`), com a mesma regra
+  do Purchase-100 (acurácia nos não membros do modelo 0).
+- **Resultado da grade:** C = 0,1 venceu em todos os lr (C = 1 perde 5 a 10 pontos). Com C = 0,1 o lr
+  quase não importa entre 1 e 4 (60,4% a 61,3%). Acurácia de validação de 61,3% em ε = 4, coerente com
+  Tramèr & Boneh (2021), que relatam ~67% em ε = 3 com o dobro de dados de treino (50 mil contra 25 mil).
+- **Observação:** C = 0,1 é o menor valor testado (borda da grade). Não testamos valores menores por
+  economia de tempo; Tramèr & Boneh também usam C = 0,1.
+
+## 2026-11-28 — Calibração da linha de base sem DP
+
+- **Problema encontrado:** com Adam (lr = 1e-3, 30 épocas, sem regularização), o modelo sem DP do
+  CIFAR-10 teve **58,8%** de acurácia de teste, abaixo dos 61,3% do modelo **com** DP em ε = 4. Ele decorava
+  o treino (88,8%) e generalizava mal. Uma linha de base assim exageraria o vazamento sem DP e não é o que
+  um praticante entregaria.
+- **O quê:** calibrar também a linha de base (`scripts/tune_dp.py --nondp`) com a mesma regra da DP
+  (acurácia nos não membros do modelo 0, sem olhar teste nem ataques), nos dois datasets.
+- **Resultado:**
+  - CIFAR-10: Adam **lr = 1e-4**, weight decay 1e-3, **10 épocas**: validação de **64,4%** (treino 78,8%).
+    O weight decay quase não importa; o lr menor e menos épocas, sim.
+  - Purchase-100: Adam lr = 1e-3, **weight decay 1e-4**, 30 épocas: validação de **81,1%** (treino 99,6%),
+    contra 80,4% sem weight decay. Coerente com a literatura de MIA no Purchase-100 (~80%).
+- **Consequência:** a lacuna treino−teste das linhas de base é a de um modelo bem ajustado, não a de um
+  modelo artificialmente sobreajustado. Os modelos 0 treinados antes com a configuração antiga foram apagados.
+- Tabelas: `results/tables/tuning_nondp_cifar10.csv` e `results/tables/tuning_nondp_purchase100.csv`.
