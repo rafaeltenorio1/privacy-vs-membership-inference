@@ -17,6 +17,7 @@ data/
 checkpoints/
 results/raw/
 results/*/raw/
+results/quick/
 results/tuning/
 *.pt
 *.pth

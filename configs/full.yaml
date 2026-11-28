@@ -15,7 +15,7 @@ datasets:
     test_size: 10000
     arch: mlp
     nondp: {optimizer: adam, lr: 0.001, batch_size: 128, epochs: 30}
-    dp:    {optimizer: sgd, lr: 0.3, momentum: 0.0, batch_size: 512, epochs: 30, max_grad_norm: 1.0}
+    dp:    {optimizer: sgd, lr: 1.0, momentum: 0.0, batch_size: 512, epochs: 30, max_grad_norm: 1.0}
   cifar10:
     pool_size: 50000             # todo o treino oficial; 25 000 membros por modelo
     test_size: 10000             # todo o teste oficial
