@@ -22,11 +22,43 @@ import argparse
 import time
 from pathlib import Path
 
+import pandas as pd
 import torch
 import yaml
 
 from src.data import prepare_dataset
+from src.evaluate import evaluate_eps
 from src.train import eps_tag, parse_eps, train_one
+
+
+def summarize(root: Path, cfg: dict) -> None:
+    """Junta os attacks.csv de todos os (dataset, ε) em tabelas agregadas.
+
+    * ``tables/attacks_per_target.csv``: uma linha por (dataset, ε, ataque, modelo-alvo);
+    * ``tables/summary.csv``: média e desvio padrão entre os modelos-alvo.
+    """
+    frames = []
+    for csv in sorted((root / "raw").glob("*/eps_*/attacks.csv")):
+        df = pd.read_csv(csv)
+        df.insert(0, "dataset", csv.parent.parent.name)
+        df.insert(1, "epsilon", csv.parent.name.removeprefix("eps_"))
+        frames.append(df)
+    if not frames:
+        return
+    per_target = pd.concat(frames, ignore_index=True)
+    per_target["gap"] = per_target["train_acc"] - per_target["test_acc"]
+    metrics = ["train_acc", "test_acc", "gap", "epsilon_spent", "auc", "balanced_acc",
+               "tpr_at_1fpr", "tpr_at_01fpr", "eps_empirical"]
+    summary = per_target.groupby(["dataset", "epsilon", "attack"], sort=False)[metrics].agg(["mean", "std"])
+    summary.columns = [f"{m}_{stat}" for m, stat in summary.columns]
+    summary = summary.reset_index()
+    summary.insert(3, "n_targets", per_target.groupby(["dataset", "epsilon", "attack"], sort=False).size().values)
+
+    tables = root / "tables"
+    tables.mkdir(parents=True, exist_ok=True)
+    per_target.to_csv(tables / "attacks_per_target.csv", index=False)
+    summary.to_csv(tables / "summary.csv", index=False, float_format="%.5g")
+    print(f"\nTabelas salvas em {tables}/")
 
 
 def main() -> None:
@@ -65,6 +97,13 @@ def main() -> None:
                     f"tempo={info['train_time_s']:.0f}s{' (já existia)' if time.time() - t0 < 1 else ''}",
                     flush=True,
                 )
+
+            df = evaluate_eps(root / "raw" / name / f"eps_{tag}", data, cfg["n_models"], cfg["delta"])
+            mean = df.groupby("attack", sort=False)[["auc", "tpr_at_01fpr", "eps_empirical"]].mean()
+            print(f"--- ataques contra {name} ε={tag} (média entre alvos)")
+            print(mean.round(4).to_string())
+
+    summarize(root, cfg)
 
 
 if __name__ == "__main__":
