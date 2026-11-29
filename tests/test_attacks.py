@@ -60,3 +60,15 @@ def test_attacks_are_at_chance_without_signal():
     for fn in [loss.attack, entropy.confidence_attack, lira.offline, lira.online]:
         auc = roc_auc_score(keep[0], fn(sig, y, keep, 0, list(range(1, 16))))
         assert abs(auc - 0.5) < 0.05
+
+
+def test_lira_online_is_unbiased_without_signal():
+    """Sem vazamento, a AUC média do LiRA online (todos os alvos) deve ser 0,5.
+
+    Com o keep matrix balanceado, o alvo membro deixa 7 IN e 8 OUT nos shadows, e o não membro deixa 8 IN e
+    7 OUT. Sem equalizar os grupos, isso sozinho dava AUC ≈ 0,49 (ver docs/decisoes.md).
+    """
+    sig, y, keep = _synthetic(n=20000, shift=0.0, seed=1)
+    aucs = [roc_auc_score(keep[k], lira.online(sig, y, keep, k, [j for j in range(16) if j != k]))
+            for k in range(16)]
+    assert abs(np.mean(aucs) - 0.5) < 0.004, np.mean(aucs)

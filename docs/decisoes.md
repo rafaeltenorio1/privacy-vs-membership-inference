@@ -156,3 +156,24 @@ Cada entrada: **o que** foi decidido, **por quê** e **alternativas** considerad
 - **Consequência:** a lacuna treino−teste das linhas de base é a de um modelo bem ajustado, não a de um
   modelo artificialmente sobreajustado. Os modelos 0 treinados antes com a configuração antiga foram apagados.
 - Tabelas: `results/tables/tuning_nondp_cifar10.csv` e `results/tables/tuning_nondp_purchase100.csv`.
+
+## 2026-11-28 — Viés do LiRA online com poucos shadow models (corrigido)
+
+- **Sintoma:** na primeira rodada completa, o LiRA online ficou **abaixo de 0,5** de AUC nos menores ε
+  (0,493 no Purchase-100 com ε = 1; 0,495 no CIFAR-10 com ε = 0,5) e abaixo do LiRA offline em todos os ε
+  com DP. Um ataque não deveria ficar sistematicamente pior que o acaso.
+- **Diagnóstico:** o keep matrix põe cada exemplo em exatamente K/2 = 8 modelos. Tirando o alvo, os 15
+  shadows têm **7 IN e 8 OUT** quando o exemplo é membro do alvo e **8 IN e 7 OUT** quando não é. A
+  pontuação online é (μ_in − μ_out)(2φ − μ_in − μ_out)/(2σ²); sem vazamento, sua média é
+  −σ²(1/n_in − 1/n_out)/2, **negativa para membros e positiva para não membros**. Ou seja, a própria
+  assimetria entre os grupos empurra a AUC para baixo de 0,5. A versão offline usa só μ_out e não tem esse
+  problema. Simulação sem vazamento algum (16 modelos, 20 mil exemplos): online 0,490 ± 0,004, offline
+  0,500 ± 0,004. Carlini et al. (2022) usam o mesmo keep matrix, mas com 256 modelos o efeito
+  (1/127 − 1/128) é desprezível; com K = 16 (1/7 − 1/8), não.
+- **Correção:** antes de ajustar as gaussianas, para cada exemplo, descartar ao acaso um shadow do grupo
+  maior, deixando 7 IN e 7 OUT (`_balanced_masks` em `src/attacks/lira.py`). Nenhum hiperparâmetro mudou;
+  os modelos treinados são os mesmos; só a avaliação dos ataques foi refeita.
+- **Teste:** `test_lira_online_is_unbiased_without_signal` (falha com o código antigo: AUC média 0,493;
+  passa com o novo).
+- **Alternativa descartada:** usar K/2 − 1 shadows fixos de cada lado para todos os exemplos exigiria
+  outro keep matrix e um novo treino; a correção por exemplo resolve o mesmo problema sem retreinar.
