@@ -230,7 +230,7 @@ Cada entrada: **o que** foi decidido, **por quê** e **alternativas** considerad
   Purchase-100 lr ∈ {0,5; 1; 2; 4}; CIFAR-10 lr ∈ {1; 2; 4} (8 já perdia em ε = 4).
   Script: `scripts/tune_per_eps.sh`; tabelas `tuning_<dataset>_eps<ε>_per_eps_grids.csv`; valores
   escolhidos em `dp_per_eps` no config.
-- **Desvio do plano original:** o CLAUDE.md previa calibrar lr e C num único ε. A mudança vale para todos
+- **Desvio do plano original:** o plano inicial previa calibrar lr e C num único ε. A mudança vale para todos
   os ε e é declarada no artigo. Custo: calibrar o lr em cada ε não conta no orçamento de privacidade
   (a prática comum também ignora isso; ver Papernot & Steinke, 2022, *Hyperparameter Tuning with Renyi
   Differential Privacy*), o que é uma limitação a mencionar.
