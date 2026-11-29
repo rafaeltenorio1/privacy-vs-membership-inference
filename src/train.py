@@ -7,7 +7,11 @@ Para cada (dataset, ε, k) treinamos o modelo k sobre os seus membros (``keep[k]
   teste. É tudo de que os ataques precisam: o atacante caixa-preta só vê as saídas do modelo;
 * ``results/raw/<dataset>/eps_<ε>/model_<k>.json``: acurácias, ε realmente gasto, tempo e hiperparâmetros.
 
-Se esses arquivos já existem, o treino é pulado. Assim o pipeline pode ser interrompido e retomado.
+Se esses arquivos já existem **com os mesmos hiperparâmetros**, o treino é pulado. Assim o pipeline pode
+ser interrompido e retomado. Se os hiperparâmetros do config mudaram, o modelo é treinado de novo.
+
+Hiperparâmetros: ``ds_cfg["nondp"]`` sem DP; com DP, ``ds_cfg["dp"]`` com os ajustes do ε em questão
+(``ds_cfg["dp_per_eps"]``, por exemplo ``{"1": {"lr": 1.0}}``), ver ``hyperparams``.
 
 DP-SGD em uma frase
 -------------------
@@ -47,6 +51,18 @@ def parse_eps(value) -> float:
     return float("inf") if str(value).lower() in {"inf", "infinity", ".inf"} else float(value)
 
 
+def hyperparams(ds_cfg: dict, eps: float) -> dict:
+    """Hiperparâmetros usados para treinar com privacidade ε.
+
+    Com DP: os valores de ``dp``, sobrescritos pelos de ``dp_per_eps[ε]`` quando existirem (o lr de cada ε
+    é calibrado separadamente; ver ``docs/decisoes.md``).
+    """
+    if math.isinf(eps):
+        return dict(ds_cfg["nondp"])
+    per_eps = {eps_tag(parse_eps(key)): value for key, value in (ds_cfg.get("dp_per_eps") or {}).items()}
+    return {**ds_cfg["dp"], **per_eps.get(eps_tag(eps), {})}
+
+
 def _make_optimizer(params, hp: dict) -> torch.optim.Optimizer:
     if hp["optimizer"] == "adam":
         return torch.optim.Adam(params, lr=hp["lr"], weight_decay=hp.get("weight_decay", 0.0))
@@ -75,14 +91,19 @@ def train_one(
     raw_dir: Path,
     ckpt_dir: Path,
 ) -> dict:
-    """Treina o modelo k com privacidade ε (ε = inf significa treino comum, sem DP)."""
+    """Treina o modelo k com privacidade ε (ε = inf significa treino comum, sem DP).
+
+    Devolve as informações do modelo; ``trained_now`` diz se ele foi treinado agora (False = já existia).
+    """
     out_npz = raw_dir / f"model_{k:02d}.npz"
     out_json = raw_dir / f"model_{k:02d}.json"
-    if out_npz.exists() and out_json.exists():
-        return json.loads(out_json.read_text())
-
     use_dp = not math.isinf(eps)
-    hp = ds_cfg["dp" if use_dp else "nondp"]
+    hp = hyperparams(ds_cfg, eps)
+    if out_npz.exists() and out_json.exists():
+        saved = json.loads(out_json.read_text())
+        if saved["hyperparams"] == hp:
+            return {**saved, "trained_now": False}
+        print(f"  (modelo {k} de ε={eps_tag(eps)} tinha outros hiperparâmetros: treinando de novo)", flush=True)
     model_seed = seed * 1000 + k  # cada modelo tem a sua seed (inicialização, ordem dos lotes, ruído)
     torch.manual_seed(model_seed)
 
@@ -152,4 +173,4 @@ def train_one(
     torch.save(net.state_dict(), ckpt_dir / f"model_{k:02d}.pt")
     np.savez(out_npz, logits_pool=logits_pool, logits_test=logits_test)
     out_json.write_text(json.dumps(info, indent=2))  # o .json é gravado por último: marca "concluído"
-    return info
+    return {**info, "trained_now": True}

@@ -19,7 +19,6 @@ Para ver ou encerrar qualquer processo do experimento que tenha ficado rodando:
 from __future__ import annotations
 
 import argparse
-import time
 from pathlib import Path
 
 import pandas as pd
@@ -83,11 +82,12 @@ def main() -> None:
 
         for eps in epsilons:
             tag = eps_tag(eps)
+            raw_dir = root / "raw" / name / f"eps_{tag}"
+            any_trained = False
             for k in range(cfg["n_models"]):
-                t0 = time.time()
                 info = train_one(
                     data, k, eps, ds_cfg, cfg["delta"], cfg["split_seed"],
-                    raw_dir=root / "raw" / name / f"eps_{tag}",
+                    raw_dir=raw_dir,
                     ckpt_dir=Path(cfg["checkpoint_dir"]) / name / f"eps_{tag}",
                 )
                 spent = info["epsilon_spent"]
@@ -95,11 +95,15 @@ def main() -> None:
                     f"[{name} ε={tag:>4} modelo {k:2d}] treino={info['train_acc']:.3f} "
                     f"teste={info['test_acc']:.3f} "
                     f"ε gasto={'-' if spent is None else f'{spent:.2f}'} "
-                    f"tempo={info['train_time_s']:.0f}s{' (já existia)' if time.time() - t0 < 1 else ''}",
+                    f"tempo={info['train_time_s']:.0f}s{'' if info['trained_now'] else ' (já existia)'}",
                     flush=True,
                 )
+                any_trained |= info["trained_now"]
 
-            df = evaluate_eps(root / "raw" / name / f"eps_{tag}", data, cfg["n_models"], cfg["delta"])
+            if any_trained:  # algum modelo mudou: a avaliação antiga dos ataques não vale mais
+                for old in ["attacks.csv", "roc.npz"]:
+                    (raw_dir / old).unlink(missing_ok=True)
+            df = evaluate_eps(raw_dir, data, cfg["n_models"], cfg["delta"])
             mean = df.groupby("attack", sort=False)[["auc", "tpr_at_01fpr", "eps_empirical"]].mean()
             print(f"--- ataques contra {name} ε={tag} (média entre alvos)")
             print(mean.round(4).to_string())
