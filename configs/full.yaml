@@ -15,7 +15,9 @@ datasets:
     test_size: 10000
     arch: mlp
     nondp: {optimizer: adam, lr: 0.001, weight_decay: 0.0001, batch_size: 128, epochs: 30}
-    dp:    {optimizer: sgd, lr: 1.0, momentum: 0.0, batch_size: 512, epochs: 30, max_grad_norm: 1.0}
+    # Lote e épocas: 2ª calibração em ε = 4 (tuning_purchase100.csv). O lr é calibrado em cada ε
+    # (per_eps_grids) e fica em dp_per_eps; ver docs/decisoes.md.
+    dp:    {optimizer: sgd, lr: 2.0, momentum: 0.0, batch_size: 4096, epochs: 100, max_grad_norm: 1.0}
   cifar10:
     pool_size: 50000             # todo o treino oficial; 25 000 membros por modelo
     test_size: 10000             # todo o teste oficial
@@ -27,7 +29,8 @@ datasets:
 tuning:
   eps: 4
   grids:
-    purchase100: {lr: [0.1, 0.3, 1.0, 3.0], max_grad_norm: [1.0, 4.0]}
+    # Purchase-100, 2ª calibração (a 1ª, só lr × C, está em tuning_purchase100_v1.csv; ver docs/decisoes.md).
+    purchase100: {batch_size: [512, 1024, 4096], epochs: [30, 100], lr: [0.3, 1.0, 2.0]}
     cifar10:     {lr: [1.0, 2.0, 4.0, 8.0], max_grad_norm: [0.1, 1.0]}
   # Linha de base sem DP (scripts/tune_dp.py --nondp): ajuste como um praticante faria.
   nondp_grids:
@@ -37,3 +40,11 @@ tuning:
   # mais épocas costumam ajudar o DP-SGD quando o ruído é alto. Momentum e C ficam como em `dp`.
   small_eps_grids:
     purchase100: {batch_size: [1024, 4096], epochs: [30, 100], lr: [1.0, 4.0]}
+  # Checagem (só acurácia): a combinação escolhida em ε = 4 continua estável em ε pequeno?
+  stability_grids:
+    purchase100: {batch_size: [4096], epochs: [100], lr: [2.0]}
+  # lr calibrado em cada ε (scripts/tune_dp.py --eps <ε> --grid per_eps_grids); demais hiperparâmetros
+  # como em `dp`. Um praticante que publica um modelo com um ε específico ajustaria o lr para esse ε.
+  per_eps_grids:
+    purchase100: {batch_size: [4096], epochs: [100], lr: [0.5, 1.0, 2.0, 4.0]}
+    cifar10:     {lr: [1.0, 2.0, 4.0]}

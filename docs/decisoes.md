@@ -206,10 +206,33 @@ Cada entrada: **o que** foi decidido, **por quê** e **alternativas** considerad
   hiperparâmetros?
 - **Como:** `scripts/tune_dp.py --eps 1 --grid small_eps_grids` (modelo 0, critério = acurácia nos não
   membros; ataques não usados). Grade: lote {1024, 4096} × épocas {30, 100} × lr {1, 4}.
-  Tabela: `results/tables/tuning_purchase100_eps1.csv`.
+  Tabela: `results/tables/tuning_purchase100_eps1_small_eps_grids.csv`.
 - **Resultado:** melhor = lote 4096, 100 épocas, lr 1: **24,7%** de validação (contra 3,0%). Lotes maiores
   ajudam muito (lote 1024 já dá 16,8% com 30 épocas); lr 4 e algumas combinações de 100 épocas divergem
   (~1%). O melhor ponto está na borda da grade (lr = 1 é o menor valor testado).
 - **Conclusão:** o colapso em ε pequeno vinha sobretudo dos hiperparâmetros, não só da DP. A grade original
   em ε = 4 variava só lr e C; o tamanho do lote e o número de épocas, que são os hiperparâmetros mais
   importantes do DP-SGD, ficaram fixos.
+
+## 2026-11-29 — Nova calibração do Purchase-100 e lr calibrado por ε (decidido pelo autor)
+
+- **Por quê:** o teste de sensibilidade acima mostrou que a 1ª calibração (só lr × C, lote 512, 30 épocas)
+  deixou de fora os hiperparâmetros mais importantes do DP-SGD (lote e épocas).
+- **2ª calibração em ε = 4** (`results/tables/tuning_purchase100.csv`; a 1ª ficou em
+  `tuning_purchase100_v1.csv`): lote {512, 1024, 4096} × épocas {30, 100} × lr {0,3; 1; 2}. Melhor: **lote
+  4096, 100 épocas, lr 2: 59,3%** de validação (a configuração antiga dava 52,9%).
+- **Problema:** essa combinação **diverge em ε pequeno** (checagem só de acurácia,
+  `tuning_purchase100_eps*_stability_grids.csv`): 4,8% em ε = 1 e 1,1% em ε = 0,5. Com mais ruído, lr 2 é
+  agressivo demais; com lr 1, a mesma configuração dava 24,7% em ε = 1.
+- **Decisão (autor):** manter lote, épocas e C de uma única calibração, mas **calibrar o lr em cada ε**,
+  com o mesmo critério (acurácia nos não membros do modelo 0; ataques nunca usados). É o que faria quem
+  publica um modelo com um ε específico. Aplicado **aos dois datasets**, para a comparação ser justa:
+  Purchase-100 lr ∈ {0,5; 1; 2; 4}; CIFAR-10 lr ∈ {1; 2; 4} (8 já perdia em ε = 4).
+  Script: `scripts/tune_per_eps.sh`; tabelas `tuning_<dataset>_eps<ε>_per_eps_grids.csv`; valores
+  escolhidos em `dp_per_eps` no config.
+- **Desvio do plano original:** o CLAUDE.md previa calibrar lr e C num único ε. A mudança vale para todos
+  os ε e é declarada no artigo. Custo: calibrar o lr em cada ε não conta no orçamento de privacidade
+  (a prática comum também ignora isso; ver Papernot & Steinke, 2022, *Hyperparameter Tuning with Renyi
+  Differential Privacy*), o que é uma limitação a mencionar.
+- **Reaproveitamento:** o treino agora compara os hiperparâmetros salvos de cada modelo com os do config e
+  só retreina se mudaram; a avaliação dos ataques é refeita só nos ε em que algum modelo mudou.
