@@ -198,3 +198,18 @@ Cada entrada: **o que** foi decidido, **por quê** e **alternativas** considerad
   O padrão é o mesmo dos dados reais e persiste com K = 64, então não é só falta de shadow models.
 - **Consequência para o artigo:** reportar os dois; o "melhor ataque" em cada ε (usado no ε empírico) é
   escolhido entre todos. Com DP, o atacante deveria preferir o offline.
+
+## 2026-11-29 — Teste de sensibilidade: Purchase-100 em ε = 1 com outros hiperparâmetros
+
+- **Motivo:** na rodada completa, o Purchase-100 com os hiperparâmetros escolhidos em ε = 4 (lote 512,
+  30 épocas, lr 1) ficou no nível do acaso em ε = 1 (3,0%) e ε = 0,5 (1,2%). Pergunta: é a DP ou são os
+  hiperparâmetros?
+- **Como:** `scripts/tune_dp.py --eps 1 --grid small_eps_grids` (modelo 0, critério = acurácia nos não
+  membros; ataques não usados). Grade: lote {1024, 4096} × épocas {30, 100} × lr {1, 4}.
+  Tabela: `results/tables/tuning_purchase100_eps1.csv`.
+- **Resultado:** melhor = lote 4096, 100 épocas, lr 1: **24,7%** de validação (contra 3,0%). Lotes maiores
+  ajudam muito (lote 1024 já dá 16,8% com 30 épocas); lr 4 e algumas combinações de 100 épocas divergem
+  (~1%). O melhor ponto está na borda da grade (lr = 1 é o menor valor testado).
+- **Conclusão:** o colapso em ε pequeno vinha sobretudo dos hiperparâmetros, não só da DP. A grade original
+  em ε = 4 variava só lr e C; o tamanho do lote e o número de épocas, que são os hiperparâmetros mais
+  importantes do DP-SGD, ficaram fixos.
