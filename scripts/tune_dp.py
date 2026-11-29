@@ -18,7 +18,7 @@ teste e os ataques **não** são usados. Os valores escolhidos são copiados à 
         --eps 1 --grid small_eps_grids --jobs 2
 
 Resultado: ``results/tables/tuning_<dataset>.csv`` (ou ``tuning_nondp_<dataset>.csv``, ou
-``tuning_<dataset>_eps<ε>.csv`` quando ``--eps`` é dado).
+``tuning_<dataset>_eps<ε>_<grade>.csv`` quando ``--eps``/``--grid`` são dados).
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ import torch
 import yaml
 
 from src.data import prepare_dataset
-from src.train import eps_tag, parse_eps, train_one
+from src.train import eps_tag, hyperparams, parse_eps, train_one
 
 
 def _run_trial(job: dict) -> dict:
@@ -77,7 +77,8 @@ def main() -> None:
         name = f"eps_{eps_tag(eps)}_" + "_".join(f"{k}{v:g}" for k, v in trial.items())
         jobs.append({
             "trial": trial, "data": data, "eps": eps, "delta": cfg["delta"], "seed": cfg["split_seed"],
-            "trial_cfg": {**ds_cfg, hp_key: {**ds_cfg[hp_key], **trial}},
+            # A grade sobrescreve os hiperparâmetros do ε (inclusive os de dp_per_eps).
+            "trial_cfg": {**ds_cfg, "dp_per_eps": {}, hp_key: {**hyperparams(ds_cfg, eps), **trial}},
             "threads": max(1, cfg["threads"] // args.jobs),
             "raw_dir": root / "raw" / args.dataset / name,
             "ckpt_dir": Path(cfg["checkpoint_dir"]) / "tuning" / args.dataset / name,
@@ -91,7 +92,7 @@ def main() -> None:
 
     df = pd.DataFrame(rows).sort_values("val_acc", ascending=False)
     prefix = "tuning_nondp_" if args.nondp else "tuning_"
-    suffix = f"_eps{args.eps}" if args.eps else ""
+    suffix = (f"_eps{args.eps}" if args.eps else "") + (f"_{args.grid}" if args.grid else "")
     out = Path(cfg["output_dir"]) / "tables" / f"{prefix}{args.dataset}{suffix}.csv"
     df.to_csv(out, index=False)
     print(f"\nMelhor: {df.iloc[0].to_dict()}\nTabela em {out}")

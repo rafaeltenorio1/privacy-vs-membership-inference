@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Lista e encerra qualquer processo deste experimento que ainda esteja rodando
-# (treino, calibração ou extração de features). O progresso salvo em disco não se perde:
+# (treino, calibração, inclusive o loop de tune_per_eps.sh, ou extração de features). O progresso salvo em disco não se perde:
 # rodar o mesmo comando de novo retoma de onde parou.
 #
 #   bash scripts/stop_all.sh          # encerra
 #   bash scripts/stop_all.sh --list   # só lista
-PATTERN='python.*(scripts/(run_all|tune_dp)\.py|load_cifar10_scatter)'
+PATTERN='python.*(scripts/(run_all|tune_dp)\.py|load_cifar10_scatter)|bash.*scripts/tune_per_eps\.sh'
 # Processos auxiliares do Python (tune_dp.py --jobs) só deste projeto: o caminho do .venv identifica o projeto.
 VENV_PY="$(cd "$(dirname "$0")/.." && pwd)/.venv/bin/python"
 PATTERN="$PATTERN|${VENV_PY//./\\.} -c from multiprocessing"
