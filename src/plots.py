@@ -57,6 +57,12 @@ def _format_eps_axis(ax, eps_values) -> None:
     ticks = finite + ([INF_X] if "inf" in list(eps_values) else [])
     ax.set_xticks(ticks)
     ax.set_xticklabels([f"{t:g}" for t in finite] + (["∞\n(no DP)"] if INF_X in ticks else []))
+    # 8 e 10 ficam muito próximos no eixo log: afasta os dois rótulos para não se sobreporem.
+    for t, label in zip(ticks, ax.get_xticklabels()):
+        if t == 8 and 10 in finite:
+            label.set_horizontalalignment("right")
+        elif t == 10 and 8 in finite:
+            label.set_horizontalalignment("left")
     ax.minorticks_off()
     ax.set_xlabel("privacy budget ε (log scale)")
 
@@ -137,25 +143,37 @@ def plot_lira_roc(raw_root: Path, dataset: str, out_dir: Path, eps_list=("inf", 
     _save(fig, out_dir / f"lira_roc_{dataset}")
 
 
-def plot_eps_empirical(summary: pd.DataFrame, out_dir: Path) -> None:
+def plot_eps_empirical(summary: pd.DataFrame, out_dir: Path, floor: float = 1e-3) -> None:
+    """ε empírico (melhor ataque em cada ε) × ε teórico, em escala log-log.
+
+    Em escala linear, ε empíricos próximos de 0 ficariam todos colados no eixo. Valores abaixo de ``floor``
+    (inclusive 0 = "nenhuma evidência de vazamento") são desenhados no piso, com marcador vazado.
+    """
     d = summary[summary.epsilon != "inf"].copy()
     d["eps_theory"] = d["epsilon"].astype(float)
-    fig, ax = plt.subplots(figsize=(3.4, 2.8))
+    fig, ax = plt.subplots(figsize=(3.4, 3.5), layout="constrained")
     for (dataset, color, marker) in [("purchase100", "#257de0", "o"), ("cifar10", "#f47230", "s")]:
         dd = d[d.dataset == dataset]
         if dd.empty:
             continue
         best = dd.loc[dd.groupby("epsilon")["eps_empirical_mean"].idxmax()].sort_values("eps_theory")
-        ax.errorbar(best["eps_theory"], best["eps_empirical_mean"], yerr=best["eps_empirical_std"],
-                    color=color, marker=marker, capsize=2, label=f"{DATASET_NAME[dataset]} (best attack)")
+        x, m, sd = best["eps_theory"].to_numpy(), best["eps_empirical_mean"].to_numpy(), best["eps_empirical_std"].to_numpy()
+        y = np.maximum(m, floor)
+        lower = np.clip(y - np.maximum(m - sd, floor), 0, None)  # barra de erro sem cruzar o piso
+        upper = np.maximum(m + sd, floor) - y
+        ax.errorbar(x, y, yerr=[lower, upper], color=color, marker=marker, capsize=2,
+                    label=f"{DATASET_NAME[dataset]} (best attack)")
+        below = m < floor
+        if below.any():
+            ax.plot(x[below], y[below], linestyle="none", marker=marker, color=color, markerfacecolor="white")
     lim = [0.3, max(60.0, d["eps_theory"].max() * 1.2)]
-    ax.plot(lim, lim, color=INK_2, linestyle=":", linewidth=1, label="empirical = theoretical")
-    ax.set_xscale("log")
-    ax.set_xlim(*lim)
+    ax.plot(lim, lim, color=INK_2, linestyle=":", linewidth=1, label="empirical = theoretical (DP bound)")
+    ax.set_xscale("log"), ax.set_yscale("log")
+    ax.set_xlim(*lim), ax.set_ylim(floor * 0.7, lim[1])
     ax.set_xlabel("theoretical ε (DP-SGD accountant)")
     ax.set_ylabel("empirical ε (95% lower bound)")
     ax.set_title("Theoretical vs. empirical privacy")
-    ax.legend(frameon=False, loc="upper left")
+    fig.legend(loc="outside lower center", ncol=1, frameon=False)
     _save(fig, out_dir / "eps_empirical_vs_theoretical")
 
 

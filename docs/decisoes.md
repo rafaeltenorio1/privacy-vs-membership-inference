@@ -177,3 +177,24 @@ Cada entrada: **o que** foi decidido, **por quê** e **alternativas** considerad
   passa com o novo).
 - **Alternativa descartada:** usar K/2 − 1 shadows fixos de cada lado para todos os exemplos exigiria
   outro keep matrix e um novo treino; a correção por exemplo resolve o mesmo problema sem retreinar.
+
+## 2026-11-28 — Por que o LiRA offline supera o online nos modelos com DP
+
+- **Observação:** depois da correção acima, o LiRA online deixou de ficar abaixo de 0,5, mas continua com
+  AUC menor que o offline em todos os ε finitos (ex.: CIFAR-10, ε = 8: online 0,591, offline 0,623). Sem DP
+  (ε = ∞), o online vence (0,703 × 0,692).
+- **Diagnóstico (não é bug):** o online precisa **estimar** μ_in − μ_out com 7 modelos de cada lado; o
+  offline já assume a direção certa (membro → φ maior). Quando o vazamento é forte, essa estimativa é boa e
+  o online aproveita a informação extra; quando é fraco (DP), o ruído da estimativa domina. Simulação com
+  um deslocamento φ_membro − φ_não_membro igual para todo exemplo (ruído entre modelos = 1):
+
+  | deslocamento | online (K=16) | offline (K=16) | online (K=64) | offline (K=64) |
+  |---|---|---|---|---|
+  | 0,1 | 0,505 | 0,525 | 0,505 | 0,528 |
+  | 0,3 | 0,538 | 0,581 | 0,565 | 0,583 |
+  | 1,0 | 0,735 | 0,747 | 0,755 | 0,757 |
+  | 2,0 | 0,909 | 0,907 | 0,919 | 0,918 |
+
+  O padrão é o mesmo dos dados reais e persiste com K = 64, então não é só falta de shadow models.
+- **Consequência para o artigo:** reportar os dois; o "melhor ataque" em cada ε (usado no ε empírico) é
+  escolhido entre todos. Com DP, o atacante deveria preferir o offline.
