@@ -1,0 +1,2 @@
+batch_size,epochs,lr,val_acc,train_acc,epsilon_spent,time_s
+4096,100,2.0,0.04814201895591996,0.05184705119896306,0.9935971980904069,375.1
