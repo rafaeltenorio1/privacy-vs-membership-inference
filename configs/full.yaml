@@ -18,12 +18,16 @@ datasets:
     # Lote e épocas: 2ª calibração em ε = 4 (tuning_purchase100.csv). O lr é calibrado em cada ε
     # (per_eps_grids) e fica em dp_per_eps; ver docs/decisoes.md.
     dp:    {optimizer: sgd, lr: 2.0, momentum: 0.0, batch_size: 4096, epochs: 100, max_grad_norm: 1.0}
+    # lr escolhido em cada ε por scripts/tune_per_eps.sh (tuning_purchase100_eps<ε>_per_eps_grids.csv).
+    dp_per_eps: {0.5: {lr: 0.25}, 1: {lr: 0.5}, 2: {lr: 1.0}, 4: {lr: 2.0}, 8: {lr: 2.0}, 10: {lr: 8.0}, 50: {lr: 8.0}}
   cifar10:
     pool_size: 50000             # todo o treino oficial; 25 000 membros por modelo
     test_size: 10000             # todo o teste oficial
     arch: linear
     nondp: {optimizer: adam, lr: 0.0001, weight_decay: 0.001, batch_size: 128, epochs: 10}
     dp:    {optimizer: sgd, lr: 2.0, momentum: 0.9, batch_size: 4096, epochs: 30, max_grad_norm: 0.1}
+    # lr escolhido em cada ε por scripts/tune_per_eps.sh (tuning_cifar10_eps<ε>_per_eps_grids.csv).
+    dp_per_eps: {0.5: {lr: 0.5}, 1: {lr: 0.5}, 2: {lr: 1.0}, 4: {lr: 2.0}, 8: {lr: 4.0}, 10: {lr: 4.0}, 50: {lr: 8.0}}
 
 # Grade da calibração leve de DP (scripts/tune_dp.py), feita só no ε abaixo.
 tuning:
@@ -46,5 +50,6 @@ tuning:
   # lr calibrado em cada ε (scripts/tune_dp.py --eps <ε> --grid per_eps_grids); demais hiperparâmetros
   # como em `dp`. Um praticante que publica um modelo com um ε específico ajustaria o lr para esse ε.
   per_eps_grids:
-    purchase100: {batch_size: [4096], epochs: [100], lr: [0.5, 1.0, 2.0, 4.0]}
-    cifar10:     {lr: [1.0, 2.0, 4.0]}
+    # Grade estendida em uma etapa nas duas pontas depois que o melhor lr caiu na borda (ver docs/decisoes.md).
+    purchase100: {batch_size: [4096], epochs: [100], lr: [0.25, 0.5, 1.0, 2.0, 4.0, 8.0]}
+    cifar10:     {lr: [0.5, 1.0, 2.0, 4.0, 8.0]}

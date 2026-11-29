@@ -236,3 +236,28 @@ Cada entrada: **o que** foi decidido, **por quê** e **alternativas** considerad
   Differential Privacy*), o que é uma limitação a mencionar.
 - **Reaproveitamento:** o treino agora compara os hiperparâmetros salvos de cada modelo com os do config e
   só retreina se mudaram; a avaliação dos ataques é refeita só nos ε em que algum modelo mudou.
+
+## 2026-11-30 — lr escolhido em cada ε
+
+- **Grade:** Purchase-100 lr ∈ {0,5; 1; 2; 4} e CIFAR-10 lr ∈ {1; 2; 4} na primeira passada. Como o melhor
+  caiu na borda em vários ε, a grade foi **estendida uma vez** nas duas pontas: Purchase-100
+  {0,25; …; 8}, CIFAR-10 {0,5; …; 8}, para todos os ε. Critério: acurácia nos não membros do modelo 0.
+
+  | ε | Purchase-100: lr (validação) | CIFAR-10: lr (validação) |
+  |---|---|---|
+  | 0,5 | 0,25 (15,6%) | 0,5 (51,0%) |
+  | 1 | 0,5 (34,1%) | 0,5 (56,1%) |
+  | 2 | 1 (51,7%) | 1 (59,2%) |
+  | 4 | 2 (59,3%) | 2 (61,3%) |
+  | 8 | 2 (61,4%) | 4 (62,8%) |
+  | 10 | 8 (64,5%) | 4 (63,1%) |
+  | 50 | 8 (65,6%) | 8 (64,5%) |
+
+- **Padrão:** quanto menor o ε (mais ruído), menor o lr ideal, como esperado.
+- **Limitações:** (1) a escolha usa **um único modelo** por combinação, e diferenças de 1 a 2 pontos estão
+  dentro do ruído (ex.: Purchase-100 em ε = 8, lr 2 e 4 empatam em 61,4%, e lr 8 dá 57,8%, enquanto em
+  ε = 10 lr 8 dá 64,5%); por isso a curva de lr não é monótona. (2) Mesmo depois da extensão, alguns ε
+  ainda ficaram na borda (Purchase-100 ε = 0,5, 10 e 50; CIFAR-10 ε = 0,5, 1 e 50). Paramos aqui: as
+  diferenças para o vizinho são pequenas, exceto no Purchase-100 em ε = 0,5 (15,6% × 10,7%), onde um lr
+  ainda menor talvez ajude. (3) A calibração por ε não é descontada do orçamento de privacidade.
+- **Reaproveitamento:** CIFAR-10 em ε = 4 manteve lr 2, então os modelos e ataques existentes valem.
