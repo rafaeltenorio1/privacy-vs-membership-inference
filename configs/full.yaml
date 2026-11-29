@@ -33,3 +33,7 @@ tuning:
   nondp_grids:
     purchase100: {lr: [0.0001, 0.001], weight_decay: [0.0, 0.0001], epochs: [10, 30]}
     cifar10:     {lr: [0.0001, 0.001], weight_decay: [0.0, 0.0001, 0.001], epochs: [10, 30]}
+  # Teste de sensibilidade em ε pequeno (scripts/tune_dp.py --eps 1 --grid small_eps_grids): lotes maiores e
+  # mais épocas costumam ajudar o DP-SGD quando o ruído é alto. Momentum e C ficam como em `dp`.
+  small_eps_grids:
+    purchase100: {batch_size: [1024, 4096], epochs: [30, 100], lr: [1.0, 4.0]}
