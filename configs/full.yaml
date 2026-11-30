@@ -53,3 +53,26 @@ tuning:
     # Grade estendida em uma etapa nas duas pontas depois que o melhor lr caiu na borda (ver docs/decisoes.md).
     purchase100: {batch_size: [4096], epochs: [100], lr: [0.25, 0.5, 1.0, 2.0, 4.0, 8.0]}
     cifar10:     {lr: [0.5, 1.0, 2.0, 4.0, 8.0]}
+  # Triagem das defesas sem garantia formal (scripts/tune_dp.py --nondp --grid screen_*): só acurácia do
+  # modelo 0. Para cada defesa, escolhe-se a intensidade mais próxima da acurácia da DP em ε = 8 e em ε = 1
+  # (ver docs/decisoes.md); as escolhidas vão para `cheap_defenses`.
+  screen_early_stop:
+    purchase100: {epochs: [1, 2, 3, 5]}
+    cifar10:     {epochs: [1, 2, 3, 5]}
+  screen_weight_decay:
+    purchase100: {weight_decay: [0.001, 0.003, 0.01, 0.03]}
+    cifar10:     {weight_decay: [0.01, 0.03, 0.1, 0.3, 1.0]}
+  screen_dropout:
+    purchase100: {dropout: [0.3, 0.5, 0.7, 0.9]}
+
+# Defesas sem garantia formal (scripts/run_defenses.py): sobrescrevem a linha de base `nondp`. Escolhidas na
+# triagem (tuning_nondp_<dataset>_screen_*.csv) pela regra em docs/decisoes.md: acurácia mais próxima da DP
+# em ε = 8 e ε = 1 (Purchase-100: 60,3% e 35,1%; CIFAR-10: 63,3% e 56,4%).
+cheap_defenses:
+  purchase100:
+    early_stop:   [{epochs: 2}, {epochs: 1}]
+    weight_decay: [{weight_decay: 0.01}]
+    dropout:      [{dropout: 0.7}]
+  cifar10:
+    early_stop:   [{epochs: 3}, {epochs: 1}]
+    weight_decay: [{weight_decay: 0.3}, {weight_decay: 1.0}]

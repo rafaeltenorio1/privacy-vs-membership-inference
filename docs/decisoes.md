@@ -287,3 +287,22 @@ Cada entrada: **o que** foi decidido, **por quê** e **alternativas** considerad
   olhasse só a acurácia (como a nossa e a de um praticante) pode, sem querer, escolher a configuração que
   mais vaza.
 - **No CIFAR-10** o vazamento cai de forma monotônica com ε (LiRA offline 0,679 → 0,522 de ε = 50 a 0,5).
+
+## 2026-11-30 — Experimento extra: defesas sem garantia formal (desenho fixado antes dos resultados)
+
+- **Pergunta:** com a mesma acurácia, o DP-SGD protege mais do que regularizar um modelo comum?
+- **Defesas (todas sem DP), partindo da linha de base calibrada:** early stopping (menos épocas), weight
+  decay forte e dropout. O dropout entra só no Purchase-100: no CIFAR-10 o modelo é uma camada linear, e
+  dropout na entrada faria papel parecido com o do weight decay.
+- **Escolha da intensidade (regra fixada aqui, antes de qualquer ataque):** triagem com o modelo 0
+  (`scripts/tune_dp.py --nondp --grid screen_*`), olhando só a acurácia nos não membros. Para cada defesa,
+  ficam as intensidades com acurácia mais próxima da acurácia de teste média da DP em **ε = 8** e em
+  **ε = 1** (Purchase-100: 60,3% e 35,1%; CIFAR-10: 63,3% e 56,4%). Se as duas escolhas coincidirem, fica
+  uma só. Se nenhuma intensidade chegar perto de um alvo, registramos isso em vez de forçar.
+- **Avaliação:** 16 modelos por defesa (mesmas metades do pool), os mesmos 6 ataques e as mesmas métricas.
+  Na comparação usamos o **melhor dos 6 ataques** em cada configuração (pior caso para o defensor).
+- **Figura:** `defenses_frontier_<dataset>`: sucesso do melhor ataque × acurácia de teste, com a curva da
+  DP (um ponto por ε) e os pontos das defesas. **Tabela:** `defenses_<dataset>.{csv,md}`, cada defesa ao
+  lado do ponto de DP de acurácia mais próxima.
+- **Código:** `scripts/run_defenses.py`; dropout opcional em `src/models.py` (desligado por padrão, então os
+  modelos já treinados não mudam); agregação compartilhada `collect_results` em `src/evaluate.py`.
