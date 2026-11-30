@@ -6,7 +6,7 @@ Figuras (PDF vetorial para o LaTeX + PNG), com textos em inglês:
 2. ``attacks_vs_eps_<dataset>``: AUC e TPR @ 0,1% FPR de cada ataque × ε.
 3. ``lira_roc_<dataset>``: curva ROC log-log do LiRA online para ε = ∞, 8 e 1.
 4. ``eps_empirical_vs_theoretical``: ε empírico (melhor ataque) × ε teórico.
-5. ``summary_<dataset>.csv`` / ``.tex``: tabela-resumo por dataset.
+5. ``summary_<dataset>.csv`` / ``.tex`` / ``.md``: tabela-resumo por dataset (a ``.md`` vai no README).
 
 Escolhas visuais: cada ataque tem sempre a mesma cor **e** o mesmo marcador (a cor nunca é o único
 canal); um eixo y por painel; ε = ∞ (sem DP) aparece numa posição à direita, separada do eixo log.
@@ -33,6 +33,8 @@ ATTACK_STYLE = {
     "lira_online":  ("LiRA online",                    "#008a17", "P"),
 }
 DATASET_NAME = {"purchase100": "Purchase-100", "cifar10": "CIFAR-10"}
+SHORT_NAME = {"loss": "loss", "confidence": "confidence", "mentr": "modified entropy", "shokri": "Shokri",
+              "lira_offline": "LiRA offline", "lira_online": "LiRA online"}
 # Rampa sequencial (uma cor, escura → clara) para valores ordenados de ε.
 BLUE_RAMP = ["#0e3d7e", "#2370cd", "#6aabf1", "#b6d5f8"]
 INK, INK_2, GRID = "#1f1f1f", "#6b6b6b", "#e6e6e6"
@@ -208,6 +210,29 @@ def summary_table(summary: pd.DataFrame, dataset: str, out_dir: Path) -> pd.Data
     return table
 
 
+def summary_markdown(summary: pd.DataFrame, dataset: str, out_dir: Path) -> str:
+    """Tabela-resumo em Markdown (média ± desvio entre os 16 alvos), usada no README."""
+    d = _sorted_eps(summary[summary.dataset == dataset]).iloc[::-1]  # ε = ∞ primeiro
+    pm = lambda r, m, f=".3f": f"{r[m + '_mean']:{f}} ± {r[m + '_std']:{f}}"
+    lines = ["| ε | train acc. | test acc. | gap | LiRA online AUC | LiRA offline AUC "
+             "| LiRA TPR @ 0.1% FPR | empirical ε (best attack) |",
+             "|---|---|---|---|---|---|---|---|"]
+    for eps in d["epsilon"].unique():
+        rows = d[d.epsilon == eps].set_index("attack")
+        on, off, base = rows.loc["lira_online"], rows.loc["lira_offline"], rows.loc["loss"]
+        best_tpr = max(on["tpr_at_01fpr_mean"], off["tpr_at_01fpr_mean"])
+        best = rows["eps_empirical_mean"].idxmax()
+        label = "∞ (no DP)" if eps == "inf" else eps
+        lines.append(
+            f"| {label} | {base['train_acc_mean']:.3f} | {pm(base, 'test_acc')} | {base['gap_mean']:.3f} "
+            f"| {pm(on, 'auc')} | {pm(off, 'auc')} | {100 * best_tpr:.2f}% "
+            f"| {rows.loc[best, 'eps_empirical_mean']:.2f} ({SHORT_NAME[best]}) |"
+        )
+    text = "\n".join(lines) + "\n"
+    (out_dir / f"summary_{dataset}.md").write_text(text)
+    return text
+
+
 def make_all(root: Path) -> None:
     """Gera todas as figuras e tabelas a partir de ``root/tables/summary.csv``."""
     summary = pd.read_csv(root / "tables" / "summary.csv", dtype={"epsilon": str})
@@ -217,5 +242,6 @@ def make_all(root: Path) -> None:
         plot_attacks_vs_eps(summary, dataset, fig_dir)
         plot_lira_roc(root / "raw", dataset, fig_dir)
         summary_table(summary, dataset, tab_dir)
+        summary_markdown(summary, dataset, tab_dir)
     plot_eps_empirical(summary, fig_dir)
     print(f"Figuras salvas em {fig_dir}/")
