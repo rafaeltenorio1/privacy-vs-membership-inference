@@ -21,12 +21,11 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-import pandas as pd
 import torch
 import yaml
 
 from src.data import prepare_dataset
-from src.evaluate import evaluate_eps
+from src.evaluate import collect_results, evaluate_eps
 from src.plots import make_all
 from src.train import eps_tag, parse_eps, train_one
 
@@ -37,22 +36,10 @@ def summarize(root: Path, cfg: dict) -> None:
     * ``tables/attacks_per_target.csv``: uma linha por (dataset, ε, ataque, modelo-alvo);
     * ``tables/summary.csv``: média e desvio padrão entre os modelos-alvo.
     """
-    frames = []
-    for csv in sorted((root / "raw").glob("*/eps_*/attacks.csv")):
-        df = pd.read_csv(csv)
-        df.insert(0, "dataset", csv.parent.parent.name)
-        df.insert(1, "epsilon", csv.parent.name.removeprefix("eps_"))
-        frames.append(df)
-    if not frames:
+    collected = collect_results(root / "raw", prefix="eps_", column="epsilon")
+    if collected is None:
         return
-    per_target = pd.concat(frames, ignore_index=True)
-    per_target["gap"] = per_target["train_acc"] - per_target["test_acc"]
-    metrics = ["train_acc", "test_acc", "gap", "epsilon_spent", "auc", "balanced_acc",
-               "tpr_at_1fpr", "tpr_at_01fpr", "eps_empirical"]
-    summary = per_target.groupby(["dataset", "epsilon", "attack"], sort=False)[metrics].agg(["mean", "std"])
-    summary.columns = [f"{m}_{stat}" for m, stat in summary.columns]
-    summary = summary.reset_index()
-    summary.insert(3, "n_targets", per_target.groupby(["dataset", "epsilon", "attack"], sort=False).size().values)
+    per_target, summary = collected
 
     tables = root / "tables"
     tables.mkdir(parents=True, exist_ok=True)

@@ -83,3 +83,32 @@ def evaluate_eps(raw_dir: Path, splits: dict, n_models: int, delta: float, targe
     df.to_csv(out_csv, index=False)
     np.savez(out_roc, fpr=ROC_GRID, **{name: np.array(v) for name, v in rocs.items()})
     return df
+
+
+METRICS = ["train_acc", "test_acc", "gap", "epsilon_spent", "auc", "balanced_acc",
+           "tpr_at_1fpr", "tpr_at_01fpr", "eps_empirical"]
+
+
+def collect_results(raw_root: Path, prefix: str, column: str) -> tuple[pd.DataFrame, pd.DataFrame] | None:
+    """Junta os ``attacks.csv`` de ``raw_root/<dataset>/<prefix><valor>/``.
+
+    Devolve (uma linha por alvo, média e desvio entre alvos). ``column`` é o nome da coluna que recebe
+    <valor>: "epsilon" para as pastas ``eps_*`` e "defense" para as pastas ``def_*``.
+    """
+    frames = []
+    for csv in sorted(raw_root.glob(f"*/{prefix}*/attacks.csv")):
+        df = pd.read_csv(csv)
+        df.insert(0, "dataset", csv.parent.parent.name)
+        df.insert(1, column, csv.parent.name.removeprefix(prefix))
+        frames.append(df)
+    if not frames:
+        return None
+    per_target = pd.concat(frames, ignore_index=True)
+    per_target["gap"] = per_target["train_acc"] - per_target["test_acc"]
+    keys = ["dataset", column, "attack"]
+    summary = per_target.groupby(keys, sort=False)[METRICS].agg(["mean", "std"])
+    summary.columns = [f"{m}_{stat}" for m, stat in summary.columns]
+    summary = summary.reset_index()
+    summary.insert(3, "n_targets", per_target.groupby(keys, sort=False).size().values)
+    return per_target, summary
+
