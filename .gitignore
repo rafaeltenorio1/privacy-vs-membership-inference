@@ -33,3 +33,6 @@ __pycache__/
 
 # Logs de execução
 logs/
+
+# Material de estudo local
+estudo/
