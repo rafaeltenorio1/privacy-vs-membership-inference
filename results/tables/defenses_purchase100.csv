@@ -1,0 +1,5 @@
+defense,setting,test_acc,gap,auc,tpr_at_01fpr,eps_empirical,dp_epsilon,dp_test_acc,dp_gap,dp_auc,dp_tpr_at_01fpr,dp_eps_empirical
+Early stopping,epochs = 2,0.6495,0.0700,0.5749,0.0028,0.6299,10,0.6386,0.1491,0.6536,0.0034,1.2516
+Dropout,dropout = 0.7,0.6158,0.0693,0.5870,0.0033,0.9397,8,0.6033,0.0525,0.5800,0.0020,0.3461
+Weight decay,weight_decay = 0.01,0.5949,0.0610,0.5757,0.0030,0.8121,4,0.5889,0.0675,0.5879,0.0022,0.5088
+Early stopping,epochs = 1,0.5512,0.0426,0.5464,0.0020,0.2285,4,0.5889,0.0675,0.5879,0.0022,0.5088
