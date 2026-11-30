@@ -1,5 +1,5 @@
-# Perfil do artigo. Hiperparâmetros calibrados com scripts/tune_dp.py (ver docs/decisoes.md):
-# os de DP em ε = 4 (mantidos para todos os outros ε) e os da linha de base sem DP com --nondp.
+# Perfil do artigo. Hiperparâmetros calibrados com scripts/tune_dp.py (ver docs/decisoes.md): com DP,
+# lote, épocas e C em ε = 4 e o lr em cada ε (dp_per_eps); sem DP, com --nondp.
 profile: full
 output_dir: results
 checkpoint_dir: checkpoints
