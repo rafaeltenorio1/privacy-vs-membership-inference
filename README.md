@@ -29,6 +29,11 @@ raw outputs, and the experiment can be reproduced with two commands.
 5. **AUC alone is misleading.** On the non-private CIFAR-10 model, the loss-threshold attack has
    AUC 0.574 but finds only 0.11% of members at 0.1% FPR, i.e. chance level. Only LiRA identifies members
    with high confidence. Under DP, the *offline* variant of LiRA has the highest AUC.
+6. **At equal accuracy, ordinary regularization measures about as private as DP.** Early stopping,
+   weight decay and dropout (no DP), tuned to reach the accuracy of DP models, fall on or near the DP
+   curve for every metric. What DP adds is the formal guarantee, which bounds *any* attack, and smooth
+   control over the whole accuracy range. The cheap defenses only reach the high-accuracy end, and their
+   effect changes abruptly with their strength.
 
 ## Setup
 
@@ -146,6 +151,44 @@ Per-attack results: [`results/tables/summary.csv`](results/tables/summary.csv) (
 [`results/tables/attacks_per_target.csv`](results/tables/attacks_per_target.csv) (one row per target).
 LaTeX versions: `results/tables/summary_<dataset>.tex`. PDF figures: `results/figures/*.pdf`.
 
+### DP vs. defenses without formal guarantees
+
+Can ordinary regularization, without DP, buy the same protection at the same accuracy? Early stopping
+(fewer epochs), strong weight decay and dropout (Purchase-100 only) were applied to the non-private
+baseline. Their strength was chosen *before* running any attack, using only accuracy: the settings closest
+to the test accuracy of DP at ε = 8 and ε = 1 (none reached the ε = 1 target). Each defense was evaluated
+like the DP models: 16 targets and the same six attacks. Each point shows the **best of the six attacks**,
+which is the worst case for the defender.
+
+| Purchase-100 | CIFAR-10 |
+|---|---|
+| ![](results/figures/defenses_frontier_purchase100.png) | ![](results/figures/defenses_frontier_cifar10.png) |
+
+Each defense next to the DP model with the closest test accuracy:
+
+**Purchase-100**
+
+| defense (no DP) | setting | test acc. | gap | best AUC | TPR @ 0.1% FPR | emp. ε | DP ε at similar acc. | DP test acc. | DP gap | DP best AUC | DP TPR @ 0.1% FPR | DP emp. ε |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Early stopping | epochs = 2 | 0.650 | 0.070 | 0.575 | 0.28% | 0.63 | 10 | 0.639 | 0.149 | 0.654 | 0.34% | 1.25 |
+| Dropout | dropout = 0.7 | 0.616 | 0.069 | 0.587 | 0.33% | 0.94 | 8 | 0.603 | 0.053 | 0.580 | 0.20% | 0.35 |
+| Weight decay | weight_decay = 0.01 | 0.595 | 0.061 | 0.576 | 0.30% | 0.81 | 4 | 0.589 | 0.067 | 0.588 | 0.22% | 0.51 |
+| Early stopping | epochs = 1 | 0.551 | 0.043 | 0.546 | 0.20% | 0.23 | 4 | 0.589 | 0.067 | 0.588 | 0.22% | 0.51 |
+
+**CIFAR-10**
+
+| defense (no DP) | setting | test acc. | gap | best AUC | TPR @ 0.1% FPR | emp. ε | DP ε at similar acc. | DP test acc. | DP gap | DP best AUC | DP TPR @ 0.1% FPR | DP emp. ε |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Weight decay | weight_decay = 0.3 | 0.635 | 0.076 | 0.631 | 0.62% | 1.43 | 10 | 0.636 | 0.067 | 0.631 | 0.44% | 1.04 |
+| Early stopping | epochs = 3 | 0.633 | 0.072 | 0.620 | 0.50% | 1.07 | 8 | 0.633 | 0.066 | 0.621 | 0.38% | 0.93 |
+| Weight decay | weight_decay = 1 | 0.610 | 0.041 | 0.578 | 0.23% | 0.42 | 4 | 0.620 | 0.045 | 0.592 | 0.25% | 0.74 |
+| Early stopping | epochs = 1 | 0.602 | 0.037 | 0.566 | 0.21% | 0.44 | 2 | 0.597 | 0.030 | 0.563 | 0.18% | 0.44 |
+
+The cheap defenses land on or near the DP curve. On Purchase-100, early stopping even leaks less than the
+DP point at ε = 10 (which overfits, see finding 4), while dropout and weight decay have a somewhat higher
+empirical ε than DP at the same accuracy. The difference is what can be *guaranteed*: for the cheap
+defenses, the empirical ε is only a lower bound, and a stronger attack could find more.
+
 ## Reproducing
 
 Requirements: Linux or WSL2, [uv](https://docs.astral.sh/uv/), ~8 GB of free disk space and ~8 GB of RAM.
@@ -168,6 +211,8 @@ nice -n 19 uv run scripts/run_all.py --config configs/full.yaml   # full experim
   `bash scripts/stop_all.sh` stops every running process of the experiment.
 - Hyperparameter tuning: `scripts/tune_dp.py` (grid at one ε, or `--nondp` for the baselines) and
   `scripts/tune_per_eps.sh` (learning rate at each ε). Tuning tables are in `results/tables/tuning_*.csv`.
+- Defenses without DP: `nice -n 19 uv run scripts/run_defenses.py --config configs/full.yaml` (another 128
+  models; the settings are in the `cheap_defenses` section of the config).
 - Exact library versions are pinned in `uv.lock`, and hardware and versions are listed in
   [`docs/ambiente.md`](docs/ambiente.md).
 
@@ -183,7 +228,7 @@ src/
   evaluate.py runs every attack against every target model
   metrics.py  AUC, TPR @ FPR, ROC, empirical ε with confidence intervals
   plots.py    figures and summary tables
-scripts/      run_all.py, tune_dp.py, tune_per_eps.sh, stop_all.sh
+scripts/      run_all.py, run_defenses.py, tune_dp.py, tune_per_eps.sh, stop_all.sh
 results/      tables/ and figures/ (raw outputs are regenerated, not versioned)
 docs/         environment, threat model and design-decision log (in Portuguese)
 tests/        unit tests
@@ -208,6 +253,9 @@ including the problems found along the way and how they were diagnosed, is recor
   cost are lower than they would be for a deep network.
 - The shadow-model attack (Shokri et al.) uses logistic regression instead of a neural network, and the
   label-only setting (Choquette-Choo et al., 2021) is not evaluated.
+- **The comparison with cheap defenses is limited:** a few strengths per defense, chosen with one model,
+  and only average-case black-box attacks. Audits with crafted "canary" records, where the DP guarantee
+  matters most, are not run.
 
 ## References
 

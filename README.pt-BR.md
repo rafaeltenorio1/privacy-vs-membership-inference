@@ -30,6 +30,11 @@ saídas brutas, e o experimento pode ser reproduzido com dois comandos.
 5. **A AUC sozinha engana.** No modelo sem DP do CIFAR-10, o ataque por limiar de perda tem AUC 0,574, mas
    acha só 0,11% dos membros com 0,1% de falsos positivos, ou seja, o nível do acaso. Só o LiRA identifica
    membros com alta confiança. Com DP, a versão *offline* do LiRA tem a maior AUC.
+6. **Com a mesma acurácia, uma regularização comum mede quase tão privada quanto a DP.** Early stopping,
+   weight decay e dropout (sem DP), ajustados para chegar à acurácia dos modelos com DP, ficam sobre a curva
+   da DP ou perto dela em todas as métricas. O que a DP acrescenta é a garantia formal, que limita
+   *qualquer* ataque, e o controle suave de toda a faixa de acurácia. As defesas baratas só alcançam a
+   faixa de acurácia alta, e o efeito delas muda de forma abrupta com a intensidade.
 
 ## Desenho do experimento
 
@@ -152,6 +157,45 @@ Resultados de cada ataque: [`results/tables/summary.csv`](results/tables/summary
 [`results/tables/attacks_per_target.csv`](results/tables/attacks_per_target.csv) (uma linha por alvo).
 Versões em LaTeX: `results/tables/summary_<dataset>.tex`. Figuras em PDF: `results/figures/*.pdf`.
 
+### DP × defesas sem garantia formal
+
+Uma regularização comum, sem DP, consegue a mesma proteção com a mesma acurácia? Aplicamos à linha de base
+sem DP três defesas: early stopping (menos épocas), weight decay forte e dropout (só no Purchase-100). A
+intensidade de cada uma foi escolhida *antes* de rodar qualquer ataque, olhando só a acurácia: as
+configurações mais próximas da acurácia de teste da DP com ε = 8 e ε = 1 (nenhuma chegou ao alvo de ε = 1).
+Cada defesa foi avaliada como os modelos com DP: 16 alvos e os mesmos seis ataques. Cada ponto mostra o
+**melhor dos seis ataques**, que é o pior caso para quem defende.
+
+| Purchase-100 | CIFAR-10 |
+|---|---|
+| ![](results/figures/defenses_frontier_purchase100.png) | ![](results/figures/defenses_frontier_cifar10.png) |
+
+Cada defesa ao lado do modelo com DP de acurácia de teste mais próxima:
+
+**Purchase-100**
+
+| defesa (sem DP) | configuração | acur. teste | lacuna | melhor AUC | TPR @ 0,1% FPR | ε emp. | ε da DP com acur. próxima | acur. teste DP | lacuna DP | melhor AUC DP | TPR @ 0,1% FPR DP | ε emp. DP |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Early stopping | épocas = 2 | 0,650 | 0,070 | 0,575 | 0,28% | 0,63 | 10 | 0,639 | 0,149 | 0,654 | 0,34% | 1,25 |
+| Dropout | dropout = 0,7 | 0,616 | 0,069 | 0,587 | 0,33% | 0,94 | 8 | 0,603 | 0,053 | 0,580 | 0,20% | 0,35 |
+| Weight decay | weight_decay = 0,01 | 0,595 | 0,061 | 0,576 | 0,30% | 0,81 | 4 | 0,589 | 0,067 | 0,588 | 0,22% | 0,51 |
+| Early stopping | épocas = 1 | 0,551 | 0,043 | 0,546 | 0,20% | 0,23 | 4 | 0,589 | 0,067 | 0,588 | 0,22% | 0,51 |
+
+**CIFAR-10**
+
+| defesa (sem DP) | configuração | acur. teste | lacuna | melhor AUC | TPR @ 0,1% FPR | ε emp. | ε da DP com acur. próxima | acur. teste DP | lacuna DP | melhor AUC DP | TPR @ 0,1% FPR DP | ε emp. DP |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Weight decay | weight_decay = 0,3 | 0,635 | 0,076 | 0,631 | 0,62% | 1,43 | 10 | 0,636 | 0,067 | 0,631 | 0,44% | 1,04 |
+| Early stopping | épocas = 3 | 0,633 | 0,072 | 0,620 | 0,50% | 1,07 | 8 | 0,633 | 0,066 | 0,621 | 0,38% | 0,93 |
+| Weight decay | weight_decay = 1 | 0,610 | 0,041 | 0,578 | 0,23% | 0,42 | 4 | 0,620 | 0,045 | 0,592 | 0,25% | 0,74 |
+| Early stopping | épocas = 1 | 0,602 | 0,037 | 0,566 | 0,21% | 0,44 | 2 | 0,597 | 0,030 | 0,563 | 0,18% | 0,44 |
+
+As defesas baratas ficam sobre a curva da DP ou perto dela. No Purchase-100, o early stopping vaza até
+menos que o ponto da DP com ε = 10 (que sobreajusta, ver o resultado 4), enquanto o dropout e o weight
+decay têm ε empírico um pouco maior que a DP de mesma acurácia. A diferença está no que pode ser
+*garantido*: para as defesas baratas, o ε empírico é só um limite inferior, e um ataque mais forte poderia
+achar mais.
+
 ## Como reproduzir
 
 Requisitos: Linux ou WSL2, [uv](https://docs.astral.sh/uv/), ~8 GB livres em disco e ~8 GB de RAM. Não
@@ -175,6 +219,8 @@ nice -n 19 uv run scripts/run_all.py --config configs/full.yaml   # experimento 
   `bash scripts/stop_all.sh` encerra qualquer processo do experimento.
 - Calibração de hiperparâmetros: `scripts/tune_dp.py` (grade num ε, ou `--nondp` para as linhas de base) e
   `scripts/tune_per_eps.sh` (learning rate em cada ε). As tabelas ficam em `results/tables/tuning_*.csv`.
+- Defesas sem DP: `nice -n 19 uv run scripts/run_defenses.py --config configs/full.yaml` (mais 128
+  modelos; as configurações ficam na seção `cheap_defenses` do config).
 - As versões exatas das bibliotecas estão travadas no `uv.lock`; hardware e versões estão em
   [`docs/ambiente.md`](docs/ambiente.md).
 
@@ -190,7 +236,7 @@ src/
   evaluate.py roda todos os ataques contra todos os modelos-alvo
   metrics.py  AUC, TPR @ FPR, ROC, ε empírico com intervalos de confiança
   plots.py    figuras e tabelas-resumo
-scripts/      run_all.py, tune_dp.py, tune_per_eps.sh, stop_all.sh
+scripts/      run_all.py, run_defenses.py, tune_dp.py, tune_per_eps.sh, stop_all.sh
 results/      tables/ e figures/ (as saídas brutas são regeneradas e não ficam no git)
 docs/         ambiente, modelo de ameaça e registro de decisões de projeto
 tests/        testes unitários
@@ -215,6 +261,9 @@ inclusive os problemas encontrados no caminho e como foram diagnosticados, está
   o custo em acurácia são menores do que seriam numa rede profunda.
 - O ataque com shadow models (Shokri et al.) usa regressão logística em vez de uma rede neural, e o cenário
   em que a API devolve só o rótulo (Choquette-Choo et al., 2021) não foi avaliado.
+- **A comparação com as defesas baratas é limitada:** poucas intensidades por defesa, escolhidas com um só
+  modelo, e só ataques de caixa-preta de caso médio. Não rodamos auditorias com registros "canário"
+  criados de propósito, que é onde a garantia da DP mais faz diferença.
 
 ## Referências
 
