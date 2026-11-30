@@ -33,3 +33,17 @@ Third-party datasets, libraries and code used in this experiment.
 - **ScatterNet features + DP linear classifier** for CIFAR-10: setup from F. Tramèr, D. Boneh.
   *Differentially Private Learning Needs Better Features (or Much More Data).* ICLR 2021.
   Reimplemented here with Kymatio + Opacus (no code copied).
+
+## Methods implemented from papers
+
+Implemented from the papers' descriptions (no code copied). Each file's docstring cites its source.
+
+| File | Method | Paper |
+|------|--------|-------|
+| `src/attacks/loss.py` | Loss-threshold attack | Yeom et al., *Privacy Risk in Machine Learning: Analyzing the Connection to Overfitting*, CSF 2018 |
+| `src/attacks/entropy.py` | Confidence and modified-entropy attacks with class-wise thresholds | Song & Mittal, *Systematic Evaluation of Privacy Risks of Machine Learning Models*, USENIX Security 2021 |
+| `src/attacks/shadow.py` | Shadow-model attack (simplified: per-class logistic regression) | Shokri et al., *Membership Inference Attacks Against Machine Learning Models*, IEEE S&P 2017 |
+| `src/attacks/lira.py`, `src/data.py` | LiRA (online/offline), scaled logit, keep matrix with each example in half of the models | Carlini et al., *Membership Inference Attacks From First Principles*, IEEE S&P 2022 |
+| `src/metrics.py` | Empirical ε lower bound with Clopper–Pearson intervals | Jagielski et al., NeurIPS 2020; Nasr et al., IEEE S&P 2021 |
+
+Full BibTeX in [`references.bib`](references.bib).

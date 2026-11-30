@@ -1,0 +1,236 @@
+% References for "Privacy vs. Membership Inference".
+% Grouped by topic. Venue details should be double-checked against the publisher before submission.
+
+% ---------------------------------------------------------------------------------------------------
+% Differential privacy and DP-SGD
+% ---------------------------------------------------------------------------------------------------
+@book{dwork2014algorithmic,
+  author    = {Dwork, Cynthia and Roth, Aaron},
+  title     = {The Algorithmic Foundations of Differential Privacy},
+  series    = {Foundations and Trends in Theoretical Computer Science},
+  volume    = {9},
+  number    = {3--4},
+  pages     = {211--407},
+  publisher = {Now Publishers},
+  year      = {2014},
+  doi       = {10.1561/0400000042}
+}
+
+@inproceedings{abadi2016deep,
+  author    = {Abadi, Martin and Chu, Andy and Goodfellow, Ian and McMahan, H. Brendan and
+               Mironov, Ilya and Talwar, Kunal and Zhang, Li},
+  title     = {Deep Learning with Differential Privacy},
+  booktitle = {Proceedings of the 2016 ACM SIGSAC Conference on Computer and Communications Security (CCS)},
+  pages     = {308--318},
+  year      = {2016},
+  doi       = {10.1145/2976749.2978318}
+}
+
+@inproceedings{mironov2017renyi,
+  author    = {Mironov, Ilya},
+  title     = {R{\'e}nyi Differential Privacy},
+  booktitle = {2017 IEEE 30th Computer Security Foundations Symposium (CSF)},
+  pages     = {263--275},
+  year      = {2017},
+  doi       = {10.1109/CSF.2017.11}
+}
+
+@article{yousefpour2021opacus,
+  author  = {Yousefpour, Ashkan and Shilov, Igor and Sablayrolles, Alexandre and Testuggine, Davide and
+             Prasad, Karthik and Malek, Mani and Nguyen, John and Ghosh, Sayan and Bharadwaj, Akash and
+             Zhao, Jessica and Cormode, Graham and Mironov, Ilya},
+  title   = {Opacus: User-Friendly Differential Privacy Library in {PyTorch}},
+  journal = {arXiv preprint arXiv:2109.12298},
+  year    = {2021}
+}
+
+@inproceedings{li2022large,
+  author    = {Li, Xuechen and Tram{\`e}r, Florian and Liang, Percy and Hashimoto, Tatsunori},
+  title     = {Large Language Models Can Be Strong Differentially Private Learners},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2022}
+}
+
+@inproceedings{bu2022scalable,
+  author    = {Bu, Zhiqi and Mao, Jialin and Xu, Shiyun},
+  title     = {Scalable and Efficient Training of Large Convolutional Neural Networks with Differential Privacy},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2022}
+}
+
+@inproceedings{tramer2021differentially,
+  author    = {Tram{\`e}r, Florian and Boneh, Dan},
+  title     = {Differentially Private Learning Needs Better Features (or Much More Data)},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2021}
+}
+
+@inproceedings{papernot2022hyperparameter,
+  author    = {Papernot, Nicolas and Steinke, Thomas},
+  title     = {Hyperparameter Tuning with {R}enyi Differential Privacy},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2022}
+}
+
+@article{ponomareva2023dpfy,
+  author  = {Ponomareva, Natalia and Hazimeh, Hussein and Kurakin, Alex and Xu, Zheng and Denison, Carson and
+             McMahan, H. Brendan and Vassilvitskii, Sergei and Chien, Steve and Thakurta, Abhradeep Guha},
+  title   = {How to {DP}-fy {ML}: A Practical Guide to Machine Learning with Differential Privacy},
+  journal = {Journal of Artificial Intelligence Research},
+  volume  = {77},
+  pages   = {1113--1201},
+  year    = {2023},
+  doi     = {10.1613/jair.1.14649}
+}
+
+% ---------------------------------------------------------------------------------------------------
+% Membership inference attacks
+% ---------------------------------------------------------------------------------------------------
+@inproceedings{shokri2017membership,
+  author    = {Shokri, Reza and Stronati, Marco and Song, Congzheng and Shmatikov, Vitaly},
+  title     = {Membership Inference Attacks Against Machine Learning Models},
+  booktitle = {2017 IEEE Symposium on Security and Privacy (SP)},
+  pages     = {3--18},
+  year      = {2017},
+  doi       = {10.1109/SP.2017.41}
+}
+
+@inproceedings{yeom2018privacy,
+  author    = {Yeom, Samuel and Giacomelli, Irene and Fredrikson, Matt and Jha, Somesh},
+  title     = {Privacy Risk in Machine Learning: Analyzing the Connection to Overfitting},
+  booktitle = {2018 IEEE 31st Computer Security Foundations Symposium (CSF)},
+  pages     = {268--282},
+  year      = {2018},
+  doi       = {10.1109/CSF.2018.00027}
+}
+
+@inproceedings{nasr2018machine,
+  author    = {Nasr, Milad and Shokri, Reza and Houmansadr, Amir},
+  title     = {Machine Learning with Membership Privacy using Adversarial Regularization},
+  booktitle = {Proceedings of the 2018 ACM SIGSAC Conference on Computer and Communications Security (CCS)},
+  pages     = {634--646},
+  year      = {2018},
+  doi       = {10.1145/3243734.3243855}
+}
+
+@inproceedings{song2021systematic,
+  author    = {Song, Liwei and Mittal, Prateek},
+  title     = {Systematic Evaluation of Privacy Risks of Machine Learning Models},
+  booktitle = {30th USENIX Security Symposium (USENIX Security 21)},
+  pages     = {2615--2632},
+  year      = {2021}
+}
+
+@inproceedings{choquettechoo2021label,
+  author    = {Choquette-Choo, Christopher A. and Tram{\`e}r, Florian and Carlini, Nicholas and Papernot, Nicolas},
+  title     = {Label-Only Membership Inference Attacks},
+  booktitle = {Proceedings of the 38th International Conference on Machine Learning (ICML)},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {139},
+  pages     = {1964--1974},
+  year      = {2021}
+}
+
+@inproceedings{carlini2022membership,
+  author    = {Carlini, Nicholas and Chien, Steve and Nasr, Milad and Song, Shuang and Terzis, Andreas and
+               Tram{\`e}r, Florian},
+  title     = {Membership Inference Attacks From First Principles},
+  booktitle = {2022 IEEE Symposium on Security and Privacy (SP)},
+  pages     = {1897--1914},
+  year      = {2022},
+  doi       = {10.1109/SP46214.2022.9833649}
+}
+
+% ---------------------------------------------------------------------------------------------------
+% Auditing differential privacy (empirical epsilon)
+% ---------------------------------------------------------------------------------------------------
+@inproceedings{jagielski2020auditing,
+  author    = {Jagielski, Matthew and Ullman, Jonathan and Oprea, Alina},
+  title     = {Auditing Differentially Private Machine Learning: How Private is Private {SGD}?},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  volume    = {33},
+  pages     = {22205--22216},
+  year      = {2020}
+}
+
+@inproceedings{nasr2021adversary,
+  author    = {Nasr, Milad and Song, Shuang and Thakurta, Abhradeep and Papernot, Nicolas and Carlini, Nicholas},
+  title     = {Adversary Instantiation: Lower Bounds for Differentially Private Machine Learning},
+  booktitle = {2021 IEEE Symposium on Security and Privacy (SP)},
+  pages     = {866--882},
+  year      = {2021},
+  doi       = {10.1109/SP40001.2021.00069}
+}
+
+@inproceedings{steinke2023privacy,
+  author    = {Steinke, Thomas and Nasr, Milad and Jagielski, Matthew},
+  title     = {Privacy Auditing with One (1) Training Run},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2023}
+}
+
+@inproceedings{jayaraman2019evaluating,
+  author    = {Jayaraman, Bargav and Evans, David},
+  title     = {Evaluating Differentially Private Machine Learning in Practice},
+  booktitle = {28th USENIX Security Symposium (USENIX Security 19)},
+  pages     = {1895--1912},
+  year      = {2019}
+}
+
+@article{clopper1934use,
+  author  = {Clopper, C. J. and Pearson, E. S.},
+  title   = {The Use of Confidence or Fiducial Limits Illustrated in the Case of the Binomial},
+  journal = {Biometrika},
+  volume  = {26},
+  number  = {4},
+  pages   = {404--413},
+  year    = {1934},
+  doi     = {10.1093/biomet/26.4.404}
+}
+
+% ---------------------------------------------------------------------------------------------------
+% Datasets and software
+% ---------------------------------------------------------------------------------------------------
+@techreport{krizhevsky2009learning,
+  author      = {Krizhevsky, Alex},
+  title       = {Learning Multiple Layers of Features from Tiny Images},
+  institution = {University of Toronto},
+  year        = {2009}
+}
+
+@article{andreux2020kymatio,
+  author  = {Andreux, Mathieu and Angles, Tom{\'a}s and Exarchakis, Georgios and Leonarduzzi, Roberto and
+             Rochette, Gaspar and Thiry, Louis and Zarka, John and Mallat, St{\'e}phane and And{\'e}n, Joakim and
+             Belilovsky, Eugene and Bruna, Joan and Lostanlen, Vincent and Chaudhary, Muawiz and
+             Hirn, Matthew J. and Oyallon, Edouard and Zhang, Sixin and Cella, Carmine and Eickenberg, Michael},
+  title   = {Kymatio: Scattering Transforms in {P}ython},
+  journal = {Journal of Machine Learning Research},
+  volume  = {21},
+  number  = {60},
+  pages   = {1--6},
+  year    = {2020}
+}
+
+@inproceedings{paszke2019pytorch,
+  author    = {Paszke, Adam and Gross, Sam and Massa, Francisco and Lerer, Adam and Bradbury, James and
+               Chanan, Gregory and Killeen, Trevor and Lin, Zeming and Gimelshein, Natalia and Antiga, Luca and
+               Desmaison, Alban and K{\"o}pf, Andreas and Yang, Edward and DeVito, Zachary and Raison, Martin and
+               Tejani, Alykhan and Chilamkurthy, Sasank and Steiner, Benoit and Fang, Lu and Bai, Junjie and
+               Chintala, Soumith},
+  title     = {{PyTorch}: An Imperative Style, High-Performance Deep Learning Library},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  volume    = {32},
+  year      = {2019}
+}
+
+@article{pedregosa2011scikit,
+  author  = {Pedregosa, Fabian and Varoquaux, Ga{\"e}l and Gramfort, Alexandre and Michel, Vincent and
+             Thirion, Bertrand and Grisel, Olivier and Blondel, Mathieu and Prettenhofer, Peter and Weiss, Ron and
+             Dubourg, Vincent and Vanderplas, Jake and Passos, Alexandre and Cournapeau, David and
+             Brucher, Matthieu and Perrot, Matthieu and Duchesnay, {\'E}douard},
+  title   = {Scikit-learn: Machine Learning in {P}ython},
+  journal = {Journal of Machine Learning Research},
+  volume  = {12},
+  pages   = {2825--2830},
+  year    = {2011}
+}
