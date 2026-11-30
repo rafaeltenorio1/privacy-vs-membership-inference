@@ -261,3 +261,29 @@ Cada entrada: **o que** foi decidido, **por quê** e **alternativas** considerad
   diferenças para o vizinho são pequenas, exceto no Purchase-100 em ε = 0,5 (15,6% × 10,7%), onde um lr
   ainda menor talvez ajude. (3) A calibração por ε não é descontada do orçamento de privacidade.
 - **Reaproveitamento:** CIFAR-10 em ε = 4 manteve lr 2, então os modelos e ataques existentes valem.
+
+## 2026-11-30 — Resultados finais e o pico de vazamento do Purchase-100 em ε = 10
+
+- **Rodada final:** os 7 ε com DP do Purchase-100 foram retreinados (lote 4096, 100 épocas, lr por ε) e
+  6 dos 7 do CIFAR-10 (ε = 4 manteve o lr e foi reaproveitado). Checagens: 16 modelos e 16 alvos
+  avaliados por configuração; todos com os hiperparâmetros do config; ε gasto entre 98% e 100% do alvo;
+  nenhum alvo com ε empírico acima do teórico (máximo: 30% do teórico); avaliação dos ataques mais nova
+  que os modelos em todas as pastas.
+- **Observação:** no Purchase-100, o vazamento em ε = 10 (LiRA offline AUC 0,654, ε empírico 1,25) é
+  **maior** que em ε = 50 (0,598; 0,60) e ε = 8 (0,580; 0,35). Um ataque que melhora com ε menor pede
+  investigação.
+- **Diagnóstico:** o vazamento acompanha a **lacuna treino − teste**, que depende do lr escolhido em cada ε:
+
+  | ε | lr | treino | teste | lacuna | AUC LiRA offline |
+  |---|---|---|---|---|---|
+  | 50 | 8 | 0,763 | 0,680 | 0,084 | 0,598 |
+  | 10 | 8 | 0,788 | 0,639 | 0,149 | 0,654 |
+  | 8 | 2 | 0,656 | 0,603 | 0,053 | 0,580 |
+
+  Com lr 8, o modelo de ε = 10 decora mais o treino. Em ε = 50, o mesmo lr dá resultados mais variáveis
+  entre modelos (desvio de 0,018 na acurácia de teste, contra 0,004 em ε = 10). Não é bug: o ε continua
+  sendo respeitado (ε empírico 1,25 ≪ 10). É um achado para a discussão: **dentro do limite garantido pela
+  DP, o vazamento real depende muito dos hiperparâmetros** (aqui, do lr), não só de ε. Uma calibração que
+  olhasse só a acurácia (como a nossa e a de um praticante) pode, sem querer, escolher a configuração que
+  mais vaza.
+- **No CIFAR-10** o vazamento cai de forma monotônica com ε (LiRA offline 0,679 → 0,522 de ε = 50 a 0,5).
