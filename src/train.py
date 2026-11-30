@@ -113,7 +113,7 @@ def train_one(
     train_ds = TensorDataset(X_pool[members], y_pool[members])
     loader = DataLoader(train_ds, batch_size=hp["batch_size"], shuffle=True)
 
-    model = make_model(ds_cfg["arch"], data["n_features"], data["n_classes"])
+    model = make_model(ds_cfg["arch"], data["n_features"], data["n_classes"], dropout=hp.get("dropout", 0.0))
     optimizer = _make_optimizer(model.parameters(), hp)
     criterion = nn.CrossEntropyLoss()
 

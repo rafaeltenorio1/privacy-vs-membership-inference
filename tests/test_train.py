@@ -19,3 +19,16 @@ def test_eps_without_override_uses_dp_and_inf_uses_nondp():
     assert hyperparams(DS_CFG, 8.0) == DS_CFG["dp"]
     assert hyperparams(DS_CFG, float("inf")) == DS_CFG["nondp"]
     assert hyperparams({"dp": {"lr": 1.0}}, 4.0) == {"lr": 1.0}  # sem dp_per_eps
+
+
+def test_dropout_is_off_by_default_and_inactive_in_eval():
+    import torch
+
+    from src.models import make_model
+
+    assert not any(isinstance(m, torch.nn.Dropout) for m in make_model("mlp", 600, 100).modules())
+    model = make_model("mlp", 600, 100, dropout=0.5)
+    assert sum(isinstance(m, torch.nn.Dropout) for m in model.modules()) == 4
+    model.eval()  # como na hora de responder às consultas do atacante
+    x = torch.randn(8, 600)
+    assert torch.equal(model(x), model(x))
