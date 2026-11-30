@@ -306,3 +306,45 @@ Cada entrada: **o que** foi decidido, **por quê** e **alternativas** considerad
   lado do ponto de DP de acurácia mais próxima.
 - **Código:** `scripts/run_defenses.py`; dropout opcional em `src/models.py` (desligado por padrão, então os
   modelos já treinados não mudam); agregação compartilhada `collect_results` em `src/evaluate.py`.
+
+## 2026-11-30 — Experimento extra: resultado da triagem e resultados
+
+**Triagem (só acurácia nos não membros do modelo 0; tabelas `results/tables/tuning_nondp_*_screen_*.csv`).**
+
+| dataset | defesa | intensidades testadas → acurácia | escolhidas |
+|---|---|---|---|
+| Purchase-100 | early stopping (épocas) | 1 → 0,540; 2 → 0,622; 3 → 0,688; 5 → 0,745 | 2 (alvo ε = 8) e 1 (mais perto do alvo ε = 1) |
+| Purchase-100 | weight decay | 0,001 → 0,792; 0,003 → 0,765; 0,01 → 0,610; 0,03 → 0,059 | 0,01 |
+| Purchase-100 | dropout | 0,3 → 0,802; 0,5 → 0,765; 0,7 → 0,595; 0,9 → 0,028 | 0,7 |
+| CIFAR-10 | early stopping (épocas) | 1 → 0,602; 2 → 0,610; 3 → 0,633; 5 → 0,641 | 3 (alvo ε = 8) e 1 |
+| CIFAR-10 | weight decay | 0,01 → 0,644; 0,03 → 0,644; 0,1 → 0,641; 0,3 → 0,629; 1,0 → 0,604 | 0,3 e 1,0 |
+
+- **Nenhuma defesa barata chega ao alvo de ε = 1** (Purchase-100: 35,1%; CIFAR-10: 56,4%). No Purchase-100
+  o weight decay e o dropout "despencam" entre duas intensidades vizinhas (de ~60% para ~5% ou ~3%), e o
+  early stopping com 1 época ainda dá 54%. No CIFAR-10 o menor valor alcançado foi ~60%. Para o alvo de
+  ε = 1 ficou, quando havia, a intensidade mais forte que ainda produz um modelo útil; a tabela final
+  pareia cada defesa com o ponto de DP de acurácia mais próxima, então a comparação continua justa.
+
+**Resultados (16 alvos por defesa; melhor dos 6 ataques; tabelas `defenses_<dataset>.md`, figura
+`defenses_frontier_<dataset>`).**
+
+- **Purchase-100.** Na mesma faixa de acurácia (55–65%), as defesas baratas ficam em cima ou um pouco
+  abaixo da curva da DP na AUC (0,546–0,587 contra 0,580–0,654 da DP) e perto dela no TPR a 0,1% de FPR
+  (0,20–0,33% contra 0,20–0,34%). No ε empírico o quadro é misto: early stopping fica abaixo da DP
+  (0,63 contra 1,25 do ε = 10, que é o ponto do pico já explicado acima), enquanto dropout (0,94 contra
+  0,35 do ε = 8) e weight decay (0,81 contra 0,51 do ε = 4) ficam acima.
+- **CIFAR-10.** As quatro defesas caem praticamente sobre a curva da DP nas três métricas. O weight decay
+  0,3 tem ε empírico um pouco maior que a DP de mesma acurácia (1,43 contra 1,04 do ε = 10), e o weight
+  decay 1,0 um pouco menor (0,42 contra 0,74 do ε = 4); as barras de desvio padrão se sobrepõem.
+- **Leitura.** Contra os ataques que usamos, e com a mesma acurácia, **a DP não mede como claramente mais
+  privada do que uma regularização comum bem escolhida**: boa parte da redução de vazamento vem de
+  diminuir o sobreajuste, e isso as defesas baratas também fazem. As vantagens da DP que este experimento
+  mostra são outras:
+  1. **garantia formal:** o ε teórico limita *qualquer* ataque, inclusive ataques mais fortes que os
+     nossos e exemplos atípicos; para as defesas baratas o ε empírico é só um limite inferior, sem teto
+     conhecido;
+  2. **controle contínuo:** a DP cobre toda a faixa de acurácia (de 16% a 68% no Purchase-100), enquanto
+     as defesas baratas só alcançam a faixa de alta acurácia e mudam de forma abrupta com a intensidade.
+- **Limitações desta comparação:** poucas intensidades por defesa; intensidades escolhidas com o modelo 0
+  (sem DP, sem custo de privacidade contabilizado); uma só arquitetura por dataset; ataques de caixa-preta
+  médios (não auditorias com exemplos "canário", que é onde a garantia da DP faz mais diferença).
