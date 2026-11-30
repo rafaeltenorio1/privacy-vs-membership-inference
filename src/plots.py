@@ -14,6 +14,7 @@ canal); um eixo y por painel; ε = ∞ (sem DP) aparece numa posição à direit
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import matplotlib
@@ -245,3 +246,103 @@ def make_all(root: Path) -> None:
         summary_markdown(summary, dataset, tab_dir)
     plot_eps_empirical(summary, fig_dir)
     print(f"Figuras salvas em {fig_dir}/")
+
+
+# ---------------------------------------------------------------------------------------------------
+# Experimento extra: defesas sem garantia formal (scripts/run_defenses.py)
+# ---------------------------------------------------------------------------------------------------
+DEFENSE_STYLE = {
+    "early_stop":   ("Early stopping (no DP)", "#f47230", "s"),
+    "weight_decay": ("Weight decay (no DP)",   "#00b894", "^"),
+    "dropout":      ("Dropout (no DP)",        "#ee7fac", "D"),
+}
+FRONTIER_METRICS = [("auc", "best-attack AUC"), ("tpr_at_01fpr", "best-attack TPR at 0.1% FPR"),
+                    ("eps_empirical", "empirical ε (best attack)")]
+
+
+def _family(tag: str) -> str:
+    return next(f for f in DEFENSE_STYLE if tag.startswith(f))
+
+
+def _setting(tag: str) -> str:
+    """'weight_decay_weight_decay0.03' → 'weight_decay = 0.03'."""
+    key, value = re.match(r"(.+?)([\d.e-]+)$", tag.removeprefix(_family(tag) + "_")).groups()
+    return f"{key} = {value}"
+
+
+def best_attack(summary: pd.DataFrame, key: str) -> pd.DataFrame:
+    """Uma linha por configuração: acurácia e, para cada métrica, o valor do **melhor** dos 6 ataques
+    (a visão do pior caso para o defensor)."""
+    rows = []
+    for (dataset, value), g in summary.groupby(["dataset", key], sort=False):
+        row = {"dataset": dataset, key: value, "test_acc": g["test_acc_mean"].iloc[0],
+               "test_acc_std": g["test_acc_std"].iloc[0], "gap": g["gap_mean"].iloc[0]}
+        for m, _ in FRONTIER_METRICS:
+            i = g[f"{m}_mean"].idxmax()
+            row.update({m: g.loc[i, f"{m}_mean"], f"{m}_std": g.loc[i, f"{m}_std"], f"{m}_attack": g.loc[i, "attack"]})
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def plot_defense_frontier(dp_summary: pd.DataFrame, def_summary: pd.DataFrame, dataset: str, out_dir: Path) -> None:
+    """Sucesso do melhor ataque × acurácia de teste: DP (curva por ε) contra defesas sem DP.
+
+    Quanto mais para a direita (mais útil) e mais para baixo (menos vazamento), melhor a defesa.
+    """
+    dp = best_attack(dp_summary[dp_summary.dataset == dataset], "epsilon")
+    dfn = best_attack(def_summary[def_summary.dataset == dataset], "defense")
+    base, dp = dp[dp.epsilon == "inf"], _sorted_eps(dp[dp.epsilon != "inf"])
+    fig, axes = plt.subplots(1, 3, figsize=(7.0, 2.7), layout="constrained")
+    for ax, (m, ylabel) in zip(axes, FRONTIER_METRICS):
+        ax.errorbar(dp["test_acc"], dp[m], yerr=dp[f"{m}_std"], color="#257de0", marker="o", capsize=2,
+                    label="DP-SGD (label = ε)")
+        ax.errorbar(base["test_acc"], base[m], yerr=base[f"{m}_std"], color=INK, marker="*", markersize=9,
+                    linestyle="none", capsize=2, label="no defense (no DP)")
+        for family, (label, color, marker) in DEFENSE_STYLE.items():
+            f = dfn[dfn.defense.map(_family) == family]
+            if not f.empty:
+                ax.errorbar(f["test_acc"], f[m], yerr=f[f"{m}_std"], color=color, marker=marker,
+                            linestyle="none", capsize=2, label=label)
+        if m == "auc":
+            for _, r in dp.iterrows():
+                ax.annotate(r["epsilon"], (r["test_acc"], r[m]), textcoords="offset points", xytext=(3, 3),
+                            fontsize=6.5, color=INK_2)
+        if m == "tpr_at_01fpr":
+            ax.set_yscale("log")
+            ax.axhline(0.001, color=INK_2, linestyle=":", linewidth=1)
+        if m == "auc":
+            ax.axhline(0.5, color=INK_2, linestyle=":", linewidth=1)
+        ax.set_xlabel("test accuracy")
+        ax.set_ylabel(ylabel)
+    axes[0].set_title(f"{DATASET_NAME.get(dataset, dataset)}: DP vs. defenses without guarantees", loc="left")
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="outside lower center", ncol=5, frameon=False)
+    _save(fig, out_dir / f"defenses_frontier_{dataset}")
+
+
+def defenses_table(dp_summary: pd.DataFrame, def_summary: pd.DataFrame, dataset: str, out_dir: Path) -> pd.DataFrame:
+    """Cada defesa ao lado do ponto de DP com acurácia de teste mais próxima (CSV + Markdown)."""
+    dp = best_attack(dp_summary[(dp_summary.dataset == dataset) & (dp_summary.epsilon != "inf")], "epsilon")
+    dfn = best_attack(def_summary[def_summary.dataset == dataset], "defense")
+    rows = []
+    for _, r in dfn.iterrows():
+        twin = dp.loc[(dp["test_acc"] - r["test_acc"]).abs().idxmin()]
+        rows.append({
+            "defense": DEFENSE_STYLE[_family(r["defense"])][0].removesuffix(" (no DP)"), "setting": _setting(r["defense"]),
+            "test_acc": r["test_acc"], "gap": r["gap"], "auc": r["auc"], "tpr_at_01fpr": r["tpr_at_01fpr"],
+            "eps_empirical": r["eps_empirical"],
+            "dp_epsilon": twin["epsilon"], "dp_test_acc": twin["test_acc"], "dp_gap": twin["gap"], "dp_auc": twin["auc"],
+            "dp_tpr_at_01fpr": twin["tpr_at_01fpr"], "dp_eps_empirical": twin["eps_empirical"],
+        })
+    table = pd.DataFrame(rows).sort_values("test_acc", ascending=False)
+    table.to_csv(out_dir / f"defenses_{dataset}.csv", index=False, float_format="%.4f")
+    lines = ["| defense (no DP) | setting | test acc. | gap | best AUC | TPR @ 0.1% FPR | emp. ε "
+             "| DP ε at similar acc. | DP test acc. | DP gap | DP best AUC | DP TPR @ 0.1% FPR | DP emp. ε |",
+             "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    for _, r in table.iterrows():
+        lines.append(f"| {r['defense']} | {r['setting']} | {r['test_acc']:.3f} | {r['gap']:.3f} | {r['auc']:.3f} "
+                     f"| {100 * r['tpr_at_01fpr']:.2f}% | {r['eps_empirical']:.2f} | {r['dp_epsilon']} "
+                     f"| {r['dp_test_acc']:.3f} | {r['dp_gap']:.3f} | {r['dp_auc']:.3f} "
+                     f"| {100 * r['dp_tpr_at_01fpr']:.2f}% | {r['dp_eps_empirical']:.2f} |")
+    (out_dir / f"defenses_{dataset}.md").write_text("\n".join(lines) + "\n")
+    return table

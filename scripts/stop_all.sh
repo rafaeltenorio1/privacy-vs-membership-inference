@@ -5,7 +5,7 @@
 #
 #   bash scripts/stop_all.sh          # encerra
 #   bash scripts/stop_all.sh --list   # só lista
-PATTERN='python.*(scripts/(run_all|tune_dp)\.py|load_cifar10_scatter)|bash.*scripts/tune_per_eps\.sh'
+PATTERN='python.*(scripts/(run_all|run_defenses|tune_dp)\.py|load_cifar10_scatter)|bash.*scripts/tune_per_eps\.sh'
 # Processos auxiliares do Python (tune_dp.py --jobs) só deste projeto: o caminho do .venv identifica o projeto.
 VENV_PY="$(cd "$(dirname "$0")/.." && pwd)/.venv/bin/python"
 PATTERN="$PATTERN|${VENV_PY//./\\.} -c from multiprocessing"
