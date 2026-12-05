@@ -24,8 +24,9 @@ raw outputs, and the experiment can be reproduced with two commands.
    classifier), ε = 8 costs 1.5 accuracy points (64.8% → 63.3%). On Purchase-100 (MLP trained from
    scratch, 100 classes), the same ε costs 19 points (79.7% → 60.3%).
 4. **Within the DP bound, hyperparameters matter as much as ε.** On Purchase-100 the model trained at
-   ε = 10 leaks *more* than the one at ε = 50. Its learning rate, chosen only for accuracy, made it
-   overfit more (train–test gap 0.149 vs. 0.084). Leakage tracks the generalization gap, not ε alone.
+   ε = 10 leaks *more* than the ones at ε = 8 and ε = 50 (empirical ε 1.25 vs. 0.35 and 0.60). Compared
+   with ε = 8, its learning rate (8 vs. 2, both chosen only for accuracy) made it overfit more
+   (train–test gap 0.149 vs. 0.053). Leakage tracks the generalization gap, not ε alone.
 5. **AUC alone is misleading.** On the non-private CIFAR-10 model, the loss-threshold attack has
    AUC 0.574 but finds only 0.11% of members at 0.1% FPR, i.e. chance level. Only LiRA identifies members
    with high confidence. Under DP, the *offline* variant of LiRA has the highest AUC.

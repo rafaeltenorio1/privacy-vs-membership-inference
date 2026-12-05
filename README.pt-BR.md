@@ -24,9 +24,10 @@ saídas brutas, e o experimento pode ser reproduzido com dois comandos.
    linear), ε = 8 custa 1,5 ponto de acurácia (64,8% → 63,3%). No Purchase-100 (MLP treinada do zero,
    100 classes), o mesmo ε custa 19 pontos (79,7% → 60,3%).
 4. **Dentro do limite da DP, os hiperparâmetros pesam tanto quanto o ε.** No Purchase-100, o modelo treinado
-   com ε = 10 vaza *mais* que o de ε = 50. O learning rate dele, escolhido só pela acurácia, fez o modelo
-   sobreajustar mais (lacuna treino−teste de 0,149 contra 0,084). O vazamento acompanha a lacuna de
-   generalização, não só o ε.
+   com ε = 10 vaza *mais* que os de ε = 8 e ε = 50 (ε empírico de 1,25 contra 0,35 e 0,60). Comparado ao
+   de ε = 8, o learning rate dele (8 contra 2, ambos escolhidos só pela acurácia) fez o modelo sobreajustar
+   mais (lacuna treino−teste de 0,149 contra 0,053). O vazamento acompanha a lacuna de generalização, não
+   só o ε.
 5. **A AUC sozinha engana.** No modelo sem DP do CIFAR-10, o ataque por limiar de perda tem AUC 0,574, mas
    acha só 0,11% dos membros com 0,1% de falsos positivos, ou seja, o nível do acaso. Só o LiRA identifica
    membros com alta confiança. Com DP, a versão *offline* do LiRA tem a maior AUC.
